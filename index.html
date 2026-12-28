@@ -229,6 +229,237 @@
       50% { transform: scaleY(1.0); opacity: 1; }
     }
 
+
+    /* Dedicated Right-Edge Thumb Dock (Mute, CC, Live Phone, Pins) */
+    #sideControls {
+      position: fixed;
+      right: 10px;
+      bottom: calc(172px + var(--safe-bottom));
+      z-index: 24;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: auto;
+      transition: bottom 0.2s ease, opacity 0.2s ease;
+    }
+    #sideControls.lifted {
+      bottom: calc(226px + var(--safe-bottom));
+    }
+    #sideControls.hidden {
+      display: none;
+    }
+    .side-btn {
+      width: 46px;
+      min-height: 44px;
+      padding: 4px 2px 3px;
+      border-radius: 14px;
+      border: 1px solid var(--line-strong);
+      background: rgba(11, 18, 28, 0.86);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+    }
+    .side-btn:active { transform: scale(0.93); }
+    .side-btn .sb-ico { font-size: 16px; line-height: 1.05; }
+    .side-btn .sb-lbl { font-size: 8.5px; font-weight: 700; letter-spacing: 0.03em; color: var(--muted); text-transform: uppercase; line-height: 1; }
+    .side-btn.on {
+      border-color: rgba(78, 205, 196, 0.72);
+      background: rgba(14, 42, 46, 0.92);
+      color: #84fff5;
+    }
+    .side-btn.on .sb-lbl { color: #84fff5; }
+    .side-btn.off {
+      color: #9bb0c4;
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .side-btn.cc-txt .sb-ico { font-size: 12px; font-weight: 800; letter-spacing: 0.02em; }
+    .side-btn.phone-active {
+      border-color: rgba(243, 181, 98, 0.65);
+      color: var(--amber);
+    }
+    .side-btn.phone-active .sb-lbl { color: var(--amber); }
+
+    /* Live Realistic Smartphone Screen Viewer Modal */
+    #phoneModal {
+      position: fixed;
+      inset: 0;
+      z-index: 88;
+      background: rgba(4, 8, 13, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    #phoneModal.open { display: flex; }
+
+    .phone-frame {
+      width: min(312px, 90vw);
+      max-height: 82dvh;
+      background: #0d1117;
+      border: 3px solid #2b3440;
+      border-radius: 34px;
+      padding: 10px 10px 12px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .phone-notch {
+      width: 68px;
+      height: 15px;
+      background: #05070a;
+      border-radius: 99px;
+      margin: 0 auto 6px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 8px;
+    }
+    .phone-notch::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #1c2938;
+      border: 1px solid #304258;
+    }
+    .phone-statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: #cbd5e1;
+      padding: 0 6px 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .phone-ownerbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px;
+      padding: 6px 8px;
+      margin-bottom: 7px;
+    }
+    .phone-ownerbar img {
+      width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+    }
+    .phone-ownerbar .po-name { font-size: 11.5px; font-weight: 700; color: #f1f5f9; line-height: 1.1; }
+    .phone-ownerbar .po-sub { font-size: 9.5px; color: var(--accent); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+    .phone-close {
+      width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 12px; cursor: pointer; flex-shrink: 0;
+    }
+    .phone-screen {
+      flex: 1;
+      min-height: 280px;
+      max-height: 52dvh;
+      overflow-y: auto;
+      background: #121820;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      user-select: text;
+    }
+    .phone-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-top: 8px;
+    }
+    .phone-tabs button {
+      height: 28px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .phone-tabs button.active {
+      background: rgba(78, 205, 196, 0.18);
+      border-color: rgba(78, 205, 196, 0.55);
+      color: #a5fff8;
+    }
+    .phone-homebar {
+      width: 90px; height: 4px; border-radius: 99px;
+      background: rgba(255, 255, 255, 0.28);
+      margin: 8px auto 0;
+    }
+    .ph-app-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 700; padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .ph-wa-msg {
+      max-width: 86%; padding: 6px 8px; border-radius: 10px;
+      font-size: 11.5px; line-height: 1.3;
+      background: #1f2c34; color: #e9edef; align-self: flex-start;
+    }
+    .ph-wa-msg.me {
+      background: #005c4b; align-self: flex-end;
+    }
+    .ph-wa-msg .ph-t { font-size: 8.5px; color: rgba(255,255,255,0.58); text-align: right; margin-top: 2px; }
+    .ph-wa-input {
+      margin-top: auto;
+      display: flex; align-items: center; gap: 6px;
+      background: #1f2c34; border-radius: 99px; padding: 6px 10px;
+      font-size: 11px; color: #dbe7ed;
+    }
+    .ph-wa-input.draft { border: 1px dashed rgba(235, 111, 122, 0.65); color: #fbc5cb; font-style: italic; }
+    .ph-cursor {
+      display: inline-block; width: 2px; height: 12px; background: #25d366;
+      animation: phBlink 0.9s steps(1) infinite; vertical-align: middle; margin-left: 2px;
+    }
+    @keyframes phBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    .ph-card {
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px; padding: 9px 10px; font-size: 11.5px;
+    }
+    .ph-lock {
+      text-align: center; padding: 20px 8px 10px;
+    }
+    .ph-lock-time { font-size: 40px; font-weight: 300; letter-spacing: 0.02em; color: #f8fafc; line-height: 1; }
+    .ph-lock-date { font-size: 11px; color: #94a3b8; margin: 4px 0 16px; }
+    .ph-notif {
+      text-align: left; background: rgba(255, 255, 255, 0.09); border-radius: 12px;
+      padding: 8px 10px; margin-bottom: 6px; font-size: 11px;
+    }
+    .ph-reel {
+      border-radius: 12px; height: 165px; position: relative; overflow: hidden;
+      background: linear-gradient(155deg, #1b2d42, #382534 60%, #192630);
+      display: flex; flex-direction: column; justify-content: flex-end; padding: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .ph-reel .ph-rtag {
+      position: absolute; top: 8px; left: 8px; font-size: 9px; font-weight: 700;
+      padding: 2px 7px; border-radius: 99px; background: rgba(0,0,0,0.48); color: #fff;
+    }
+    .ph-btn-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 700;
+      background: rgba(243, 181, 98, 0.14); border: 1px solid rgba(243, 181, 98, 0.42);
+      color: #f8cb86; cursor: pointer;
+    }
+
     #subDock {
       position: fixed;
       left: 12px;
@@ -318,13 +549,12 @@
       background: rgba(14, 34, 40, 0.88);
     }
     @media (max-width: 440px) {
-      #topHud { left: 7px; right: 7px; gap: 5px; }
-      .hud-pill { height: 36px; padding: 0 9px; gap: 5px; }
-      .hud-time .clock { font-size: 12px; }
+      #topHud { left: 8px; right: 8px; gap: 6px; }
+      .hud-pill { height: 38px; padding: 0 11px; }
+      .hud-time .clock { font-size: 12.5px; }
       .hud-time .meta { font-size: 9.5px; }
-      .hud-actions { gap: 4px; }
-      .icon-btn { width: 33px; height: 33px; font-size: 13px; }
-      .icon-btn.cc-btn { font-size: 9.5px; }
+      .hud-actions { gap: 6px; }
+      .icon-btn { width: 36px; height: 36px; font-size: 14px; }
     }
 
     .action-bubble {
@@ -1260,12 +1490,29 @@
       </div>
     </div>
     <div class="hud-actions">
-      <button class="icon-btn sound-off" id="muteBtn" title="Awaj Mute / Unmute">🔇</button>
-      <button class="icon-btn cc-btn cc-on" id="ccBtn" title="Subtitles ON / OFF">CC</button>
       <button class="icon-btn playing" id="playBtn" title="Play / Pause">⏸</button>
       <button class="icon-btn" id="vaultBtn" title="Private Vault">🔒</button>
-      <button class="icon-btn" id="pinToggleBtn" title="Show/Hide Pins">📍</button>
     </div>
+  </div>
+
+  <!-- Dedicated Right-Edge Easy-Access Thumb Controls (Separate from character heads!) -->
+  <div id="sideControls">
+    <button class="side-btn off" id="muteBtn" title="Awaj Mute / Unmute">
+      <span class="sb-ico" id="muteIco">🔇</span>
+      <span class="sb-lbl" id="muteLbl">Mute</span>
+    </button>
+    <button class="side-btn cc-txt on" id="ccBtn" title="Subtitles ON / OFF">
+      <span class="sb-ico">CC</span>
+      <span class="sb-lbl" id="ccLbl">Subs</span>
+    </button>
+    <button class="side-btn" id="sidePhoneBtn" title="Live Phone Screen Peek">
+      <span class="sb-ico">📱</span>
+      <span class="sb-lbl">Phone</span>
+    </button>
+    <button class="side-btn on" id="pinToggleBtn" title="Show/Hide Pins">
+      <span class="sb-ico">📍</span>
+      <span class="sb-lbl" id="pinLbl">Pins</span>
+    </button>
   </div>
 
   <!-- Live subtle pulse line -->
@@ -1296,6 +1543,7 @@
   <div id="followPill">
     <span class="dot out"></span>
     <span class="fp-text" id="followText">Vanya</span>
+    <button id="followPhoneBtn" title="See phone screen">📱</button>
     <button id="followListenBtn" title="Hear live line / talk">👂</button>
     <button class="mode-btn" id="modeTppBtn">TPP</button>
     <button class="mode-btn" id="modeFppBtn">FPP</button>
@@ -1558,6 +1806,35 @@
     <button class="nav-btn" data-tab="city"><span class="ico">🏙</span><span>City</span></button>
     <button class="nav-btn" data-tab="more"><span class="ico">⚙</span><span>More</span></button>
   </nav>
+
+  <!-- Live Realistic Phone Screen Viewer -->
+  <div id="phoneModal">
+    <div class="phone-frame" id="phoneFrame">
+      <div class="phone-notch"></div>
+      <div class="phone-statusbar">
+        <span id="phTime">09:21 AM</span>
+        <span id="phStat">4G · 82%</span>
+      </div>
+      <div class="phone-ownerbar">
+        <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+          <img id="phAv" src="" alt="" />
+          <div style="min-width:0;">
+            <div class="po-name" id="phOwner">Vanya</div>
+            <div class="po-sub" id="phActivity">WhatsApp · Kabir</div>
+          </div>
+        </div>
+        <button class="phone-close" id="phCloseBtn" title="Close">✕</button>
+      </div>
+      <div class="phone-screen" id="phScreen"></div>
+      <div class="phone-tabs" id="phTabs">
+        <button data-ptab="live" class="active">Live</button>
+        <button data-ptab="wa">WA</button>
+        <button data-ptab="pay">GPay</button>
+        <button data-ptab="notes">Notes</button>
+      </div>
+      <div class="phone-homebar"></div>
+    </div>
+  </div>
 
   <div id="imgLightbox">
     <img id="lbImg" src="" alt="Character photo" />
@@ -1925,7 +2202,7 @@
       var now = Date.now();
       var startAt = settings.liveClockSync ? now : START_EPOCH;
       return {
-        version: 7,
+        version: 8,
         simMs: startAt,
         speed: 1,
         manualTime: false,
@@ -1961,8 +2238,8 @@
               upgradedFromV1 = true;
               s.manualTime = false;
             }
-            if ((s.version || 1) < 7) {
-              s.version = 7;
+            if ((s.version || 1) < 8) {
+              s.version = 8;
             }
             if (typeof s.manualTime === 'undefined') s.manualTime = false;
             return s;
@@ -2559,6 +2836,11 @@
     var speechQueue = [];     // queued multi-turn lines
     var lastConvoAt = 0;      // timestamp ms when last dialogue started
     var lastPairKey = '';
+    var pendingPlan = null;
+    var phoneCitizenId = null;
+    var phoneTab = 'live';
+    var roadSigPhase = 0; // 0=Road Green, 1=Amber, 2=Red/Walk
+    var groupSeq = 1;
     var ttsVoices = [];
     var ambCtx = null, ambGain = null, ambRainGain = null;
     var glCanvas = document.getElementById('glCanvas');
@@ -4532,56 +4814,74 @@
       arjun:     [34.6, 0.14, 4.6]
     };
 
-    // Waypoint hubs (all strictly on clear outdoor footpaths, society walkways, park & promenade)
+    // Obstacle-free Verified Footpath, Alley, Zebra Crossing, Park & Promenade Graph (0 building collisions!)
     var HUBS = {
-      kiranPlaza: [-12.0, 0.12, -2.5],
-      kiranGate:  [-12.0, 0.14, 6.2],
-      fpMidW:     [0.0,   0.16, 6.2],
-      crossN:     [11.5,  0.16, 6.2],
-      crossS:     [11.5,  0.14, 16.4],
-      crossP:     [11.5,  0.32, 27.6],
-      tapriFront: [6.0,   0.08, 17.6],
-      tapriSide:  [3.9,   0.08, 18.2],
-      meeraDoor:  [19.5,  0.16, 5.1],
-      vikramDoor: [24.5,  0.16, 5.1],
-      medDoor:    [29.5,  0.16, 5.1],
-      arjunBay:   [34.6,  0.16, 5.1],
-      ridgeFoot:  [46.0,  0.16, 6.2],
-      ridgeDoor:  [46.0,  0.14, -1.3],
-      parkW:      [16.0,  0.16, 20.5],
-      parkMid:    [24.0,  0.16, 20.5],
-      parkE:      [31.5,  0.16, 20.5],
-      promW:      [-10.0, 0.32, 28.0],
-      promMid:    [6.0,   0.32, 28.0],
-      promE:      [28.0,  0.32, 28.0],
-      omGate:     [20.0,  0.12, -13.5],
-      vikasGate:  [34.0,  0.12, -13.5]
+      kiranPlaza:  [-12.0, 0.12,  -2.5],
+      kiranA_door: [-12.0, 0.12, -10.5],
+      kiranGate:   [-12.0, 0.14,   6.4],
+      fpMidW:      [  0.0, 0.16,   6.4],
+      crossN:      [ 11.5, 0.16,   6.4],
+      crossNE:     [ 16.0, 0.16,   6.4],
+      eastAlley:   [ 16.0, 0.14, -13.5],
+      omGate:      [ 20.0, 0.12, -13.5],
+      vikasGate:   [ 34.0, 0.12, -13.5],
+      meeraDoor:   [ 19.5, 0.16,   5.2],
+      vikramDoor:  [ 24.5, 0.16,   5.2],
+      medDoor:     [ 29.5, 0.16,   5.2],
+      arjunBay:    [ 34.6, 0.16,   5.2],
+      ridgeFoot:   [ 46.0, 0.16,   6.2],
+      ridgeDoor:   [ 46.0, 0.14,  -1.1],
+      crossS:      [ 11.5, 0.14,  16.4],
+      tapriFront:  [  6.0, 0.08,  17.4],
+      tapriSide:   [  2.1, 0.08,  19.5],
+      tapriSouth:  [  2.1, 0.16,  27.8],
+      parkW:       [ 16.0, 0.16,  20.5],
+      parkMid:     [ 24.0, 0.16,  20.5],
+      parkE:       [ 31.5, 0.16,  20.5],
+      crossP:      [ 11.5, 0.32,  27.8],
+      promW:       [-10.0, 0.32,  27.8],
+      promMid:     [  6.0, 0.32,  27.8],
+      promE:       [ 28.0, 0.32,  27.8]
     };
 
     var HUB_GRAPH = {
-      kiranPlaza: ['kiranGate'],
-      kiranGate:  ['kiranPlaza', 'fpMidW'],
-      fpMidW:     ['kiranGate', 'crossN'],
-      crossN:     ['fpMidW', 'crossS', 'meeraDoor', 'omGate'],
-      omGate:     ['crossN', 'vikasGate'],
-      vikasGate:  ['omGate'],
-      meeraDoor:  ['crossN', 'vikramDoor'],
-      vikramDoor: ['meeraDoor', 'medDoor'],
-      medDoor:    ['vikramDoor', 'arjunBay'],
-      arjunBay:   ['medDoor', 'ridgeFoot'],
-      ridgeFoot:  ['arjunBay', 'ridgeDoor'],
-      ridgeDoor:  ['ridgeFoot'],
-      crossS:     ['crossN', 'tapriFront', 'parkW', 'crossP'],
-      tapriFront: ['crossS', 'tapriSide'],
-      tapriSide:  ['tapriFront', 'promMid'],
-      parkW:      ['crossS', 'parkMid'],
-      parkMid:    ['parkW', 'parkE'],
-      parkE:      ['parkMid', 'promE'],
-      crossP:     ['crossS', 'promMid', 'promE'],
-      promW:      ['promMid'],
-      promMid:    ['promW', 'crossP', 'tapriSide'],
-      promE:      ['crossP', 'parkE']
+      kiranA_door: ['kiranPlaza'],
+      kiranPlaza:  ['kiranA_door', 'kiranGate'],
+      kiranGate:   ['kiranPlaza', 'fpMidW'],
+      fpMidW:      ['kiranGate', 'crossN'],
+      crossN:      ['fpMidW', 'crossNE', 'crossS'],
+      crossNE:     ['crossN', 'meeraDoor', 'eastAlley'],
+      eastAlley:   ['crossNE', 'omGate'],
+      omGate:      ['eastAlley', 'vikasGate'],
+      vikasGate:   ['omGate'],
+      meeraDoor:   ['crossNE', 'vikramDoor'],
+      vikramDoor:  ['meeraDoor', 'medDoor'],
+      medDoor:     ['vikramDoor', 'arjunBay'],
+      arjunBay:    ['medDoor', 'ridgeFoot'],
+      ridgeFoot:   ['arjunBay', 'ridgeDoor'],
+      ridgeDoor:   ['ridgeFoot'],
+      crossS:      ['crossN', 'tapriFront', 'parkW', 'crossP'],
+      tapriFront:  ['crossS', 'tapriSide'],
+      tapriSide:   ['tapriFront', 'tapriSouth'],
+      tapriSouth:  ['tapriSide', 'promMid'],
+      parkW:       ['crossS', 'parkMid'],
+      parkMid:     ['parkW', 'parkE'],
+      parkE:       ['parkMid', 'promE'],
+      crossP:      ['crossS', 'promMid', 'promE'],
+      promW:       ['promMid'],
+      promMid:     ['promW', 'crossP', 'tapriSouth'],
+      promE:       ['crossP', 'parkE']
     };
+
+    function nearestHubKey(x, z) {
+      var best = 'kiranGate', bd = 1e9;
+      Object.keys(HUBS).forEach(function (k) {
+        var hp = HUBS[k];
+        var d = Math.hypot(hp[0] - x, hp[2] - z);
+        if (d < bd) { bd = d; best = k; }
+      });
+      return best;
+    }
 
     function bfsRoute(fromKey, toKey) {
       if (fromKey === toKey) return [toKey];
@@ -4605,7 +4905,8 @@
     }
 
     function homeHubFor(id) {
-      if (id === 'vanya' || id === 'kabir' || id === 'neha' || id === 'ananya' || id === 'diya' || id === 'priya') return 'kiranPlaza';
+      if (id === 'vanya' || id === 'kabir' || id === 'neha' || id === 'ananya') return 'kiranA_door';
+      if (id === 'diya' || id === 'priya') return 'kiranPlaza';
       if (id === 'siddharth') return 'omGate';
       if (id === 'aarav') return 'vikasGate';
       if (id === 'rohan') return 'ridgeDoor';
@@ -5005,6 +5306,8 @@
         case 'server':  return { icon: '💻', cue: 'console watch' };
         case 'errand':  return { icon: '🛍', cue: 'market lane' };
         case 'breeze':  return { icon: '🌊', cue: 'sea breeze' };
+        case 'lift':    return { icon: '🏢', cue: 'lift / stairs' };
+        case 'curb':    return { icon: '🚦', cue: 'signal wait' };
         default:        return { icon: '•',  cue: 'active' };
       }
     }
@@ -5090,56 +5393,132 @@
       return { mode: 'hub', hub: 'tapriSide', act: 'phone', cue: 'raat hawa', text: 'Niche shaant lane mein thodi hawa kha raha/rahi hai', wait: 16 };
     }
 
+    function makePathNodes(fromHub, toHub, jx, jz) {
+      var keys = bfsRoute(fromHub, toHub);
+      var out = [];
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var pt = HUBS[k];
+        var isEnd = (i === keys.length - 1);
+        out.push([pt[0] + (isEnd ? (jx || 0) : 0), pt[1], pt[2] + (isEnd ? (jz || 0) : 0), k]);
+      }
+      return out;
+    }
+
+    // Strictly ZERO-TELEPORT transition helper (only instant=true on boot/time-jump!)
+    function sendActorTo(actor, c, goal, instant, sideOffX, sideOffZ) {
+      actor.pendingGoal = goal;
+      actor.act = goal.act || 'idle';
+      actor.cue = goal.cue || 'active';
+      actor.waitTimer = (goal.wait || 20) + Math.random() * 8;
+      if (c.state !== 'sleep' && goal.text) c.activity = goal.text;
+
+      var homeKey = homeHubFor(c.id);
+      var hp = HUBS[homeKey];
+      var bp = BALCONY_SPOTS[c.id] || c.pos;
+      var isGroundResident = (c.id === 'meera' || c.id === 'vikram' || c.id === 'arjun');
+
+      if (instant) {
+        actor.transitTimer = 0;
+        actor.path = [];
+        actor.convoPartner = null;
+        actor.groupPlanId = 0; actor.groupPartnerId = null; actor.groupDestHub = null;
+        if (goal.mode === 'balcony') {
+          actor.locState = 'at_balcony';
+          actor.inBalcony = true;
+          actor.x = bp[0]; actor.y = bp[1]; actor.z = bp[2];
+          actor.curHub = homeKey;
+          actor.puppet.group.visible = true;
+          actor.puppet.group.position.set(actor.x, actor.y, actor.z);
+          actor.puppet.group.rotation.y = 0;
+        } else {
+          var gPt = HUBS[goal.hub];
+          var jx0 = (sideOffX != null) ? sideOffX : (Math.random() - 0.5) * 1.4;
+          var jz0 = (sideOffZ != null) ? sideOffZ : (Math.random() - 0.5) * 0.9;
+          actor.locState = 'at_hub';
+          actor.inBalcony = false;
+          actor.curHub = goal.hub;
+          actor.x = gPt[0] + jx0; actor.y = gPt[1]; actor.z = gPt[2] + jz0;
+          actor.puppet.group.visible = true;
+          actor.puppet.group.position.set(actor.x, actor.y, actor.z);
+        }
+        c.pos[0] = actor.x; c.pos[1] = actor.y; c.pos[2] = actor.z;
+        return;
+      }
+
+      if (goal.mode === 'balcony') {
+        if (actor.inBalcony && actor.locState === 'at_balcony') {
+          actor.path = [];
+          return;
+        }
+        if (actor.locState === 'ascending') return;
+        var startK = actor.curHub || nearestHubKey(actor.x, actor.z);
+        actor.path = makePathNodes(startK, homeKey, 0, 0);
+        if (actor.path.length > 1 && Math.hypot(actor.path[0][0] - actor.x, actor.path[0][2] - actor.z) < 1.2) {
+          actor.path.shift();
+        }
+        actor.curHub = homeKey;
+        actor.locState = 'returning_home';
+        actor.inBalcony = false;
+        actor.cue = c.state === 'sleep' ? 'ghar ja raha/rahi' : 'wapas flat';
+        c.activity = c.state === 'sleep' ? 'Ghar ki taraf walk (sone ja raha/rahi)' : 'Wapas building ki taraf chal raha/rahi hai';
+        return;
+      }
+
+      var jx = (sideOffX != null) ? sideOffX : (Math.random() - 0.5) * 1.6;
+      var jz = (sideOffZ != null) ? sideOffZ : (Math.random() - 0.5) * 1.0;
+
+      if (actor.inBalcony || actor.locState === 'at_balcony') {
+        if (isGroundResident) {
+          actor.locState = 'walking';
+          actor.inBalcony = false;
+          actor.x = hp[0]; actor.y = hp[1]; actor.z = hp[2];
+          actor.puppet.group.position.set(actor.x, actor.y, actor.z);
+          actor.puppet.group.visible = true;
+          actor.path = makePathNodes(homeKey, goal.hub, jx, jz);
+          actor.curHub = goal.hub;
+        } else {
+          var floors = Math.max(1, Math.round(bp[1] / 2.6));
+          actor.locState = 'descending';
+          actor.transitDur = 2.0 + floors * 0.7;
+          actor.transitTimer = actor.transitDur;
+          actor.transitStartY = bp[1];
+          actor.transitEndY = hp[1];
+          actor.transitX = hp[0];
+          actor.transitZ = hp[2];
+          actor.nextHubAfterDescent = goal.hub;
+          actor.nextJx = jx;
+          actor.nextJz = jz;
+          actor.path = [];
+          actor.cue = 'lift se niche';
+          c.activity = 'Lift / stairs se niche aa raha/rahi hai → ' + goal.hub.replace(/Front|Mid|Door|Bay|Gate/, '');
+          actor.puppet.group.visible = false;
+        }
+        return;
+      }
+
+      if (actor.locState === 'descending') {
+        actor.nextHubAfterDescent = goal.hub;
+        actor.nextJx = jx;
+        actor.nextJz = jz;
+        return;
+      }
+
+      var curK = nearestHubKey(actor.x, actor.z);
+      actor.locState = 'walking';
+      actor.inBalcony = false;
+      actor.puppet.group.visible = true;
+      actor.path = makePathNodes(curK, goal.hub, jx, jz);
+      if (actor.path.length > 1 && Math.hypot(actor.path[0][0] - actor.x, actor.path[0][2] - actor.z) < 1.2) {
+        actor.path.shift();
+      }
+      actor.curHub = goal.hub;
+    }
+
     function assignActorGoal(actor, c, instant) {
       var p = getISTParts(state.simMs);
       var goal = pickLiveGoal(c, p, actor);
-      actor.act = goal.act;
-      actor.cue = goal.cue;
-      actor.waitTimer = goal.wait + Math.random() * 8;
-      if (c.state !== 'sleep' && goal.text) c.activity = goal.text;
-
-      if (goal.mode === 'balcony') {
-        actor.inBalcony = true;
-        actor.path = [];
-        actor.x = goal.x; actor.y = goal.y; actor.z = goal.z;
-        actor.curHub = homeHubFor(c.id);
-        actor.puppet.group.position.set(actor.x, actor.y, actor.z);
-        actor.puppet.group.rotation.y = 0; // face south outward
-      } else {
-        var jitterX = (Math.random() - 0.5) * 2.2;
-        var jitterZ = (Math.random() - 0.5) * 1.4;
-        var hp = HUBS[goal.hub];
-        if (instant || actor.inBalcony) {
-          actor.inBalcony = false;
-          // If starting outdoors directly (boot/time jump), place nicely near destination or spawn from home hub
-          if (instant) {
-            actor.curHub = goal.hub;
-            actor.x = hp[0] + jitterX; actor.y = hp[1]; actor.z = hp[2] + jitterZ;
-            actor.path = [];
-          } else {
-            var startHub = homeHubFor(c.id);
-            var routeKeys = bfsRoute(startHub, goal.hub);
-            var sp0 = HUBS[startHub];
-            actor.x = sp0[0]; actor.y = sp0[1]; actor.z = sp0[2];
-            actor.path = routeKeys.slice(1).map(function (k) {
-              var pt = HUBS[k];
-              return [pt[0] + (k === goal.hub ? jitterX : 0), pt[1], pt[2] + (k === goal.hub ? jitterZ : 0), k];
-            });
-            actor.curHub = goal.hub;
-          }
-        } else {
-          var route2 = bfsRoute(actor.curHub || homeHubFor(c.id), goal.hub);
-          actor.path = route2.slice(1).map(function (k) {
-            var pt = HUBS[k];
-            return [pt[0] + (k === goal.hub ? jitterX : 0), pt[1], pt[2] + (k === goal.hub ? jitterZ : 0), k];
-          });
-          actor.curHub = goal.hub;
-        }
-        actor.puppet.group.position.set(actor.x, actor.y, actor.z);
-      }
-
-      // Sync c.pos immediately
-      c.pos[0] = actor.x; c.pos[1] = actor.y; c.pos[2] = actor.z;
+      sendActorTo(actor, c, goal, instant);
     }
 
     function buildAllActors() {
@@ -5158,6 +5537,13 @@
           speed: 2.3 + (idx % 3) * 0.25,
           curHub: homeHubFor(c.id),
           inBalcony: false,
+          locState: 'at_hub',
+          transitTimer: 0, transitDur: 1, transitStartY: 0, transitEndY: 0, transitX: 0, transitZ: 0,
+          nextHubAfterDescent: null, nextJx: 0, nextJz: 0,
+          pendingGoal: null,
+          convoPartner: null,
+          groupPlanId: 0, groupPartnerId: null, groupDestHub: null,
+          phoneApp: 'wa',
           path: [],
           act: 'phone',
           cue: 'active',
@@ -5378,43 +5764,131 @@
     // -----------------------------
     // Live Hinglish Dialogue, Overhead Subtitles & Web Speech Audio Engine (v7)
     // -----------------------------
+    // Paired invitations carry explicit `plan` so characters ACTUALLY GO TOGETHER after saying yes!
     var PAIR_CONVOS = {
       'kabir|vanya': [
-        [ ['vanya', 'monday ka darr start hua ya sirf mujhe lag raha hai?'], ['kabir', 'mujhe toh saturday shaam se lag raha hai yaar. neend bhi theek se nahi aayi.'], ['vanya', 'chai le le, half hour baad kaam dekhte hain.'] ],
-        [ ['kabir', 'break pe ho? tapri pe mast adrak wali chai ban rahi hai.'], ['vanya', 'haan 10 minute chahiye, client ne subah se dimaag kharab kiya hai.'], ['kabir', 'chalo phir corner pe baithte hain.'] ],
-        [ ['vanya', 'saturday wali shaam ke baad tum kaafi quiet ho gaye.'], ['kabir', 'arre nahi, bas office aur credit card wala load chal raha tha.'], ['vanya', 'hmm theek hai, bata diya karo.'] ]
+        {
+          lines: [
+            ['vanya', 'chai peene chalein? subah se client edits ne dimaag kharab kiya hai.'],
+            ['kabir', 'haan ek cutting adrak wali toh banti hai, chalo saath chalte hain!']
+          ],
+          plan: { destHub: 'tapriFront', act: 'chai', cue: 'chai saath mein', label: 'saath Chai Tapri', followLine: ['kabir', 'ye garam adrak chai mast bani hai aaj.'] }
+        },
+        {
+          lines: [
+            ['kabir', 'break pe ho? promenade pe thodi hawa kha ke aate hain.'],
+            ['vanya', 'haan 10 minute chahiye, chalo chalte hain!']
+          ],
+          plan: { destHub: 'promMid', act: 'breeze', cue: 'walk saath mein', label: 'saath Creek Promenade', followLine: ['vanya', 'yahan aake thoda fresh lagta hai.'] }
+        },
+        {
+          lines: [
+            ['vanya', 'saturday wali shaam ke baad tum kaafi quiet ho gaye.'],
+            ['kabir', 'arre nahi, bas office aur credit card wala load chal raha tha.'],
+            ['vanya', 'hmm theek hai, bata diya karo.']
+          ],
+          plan: null
+        }
       ],
       'priya|vanya': [
-        [ ['vanya', 'priya, shoot ka remaining advance aaj ho payega kya?'], ['priya', 'yaar afternoon tak transfer kar dungi pakka, packing mein atki hu.'], ['vanya', 'haan thik hai, mera rent bhi aa raha hai na.'] ],
-        [ ['priya', 'ek chhota colour tweak aur chahiye banner pe.'], ['vanya', 'tu chhota bolke 3 changes bhej deti hai har baar!'], ['priya', 'sorry babe, next project mein bonus adjust kar dungi.'] ]
+        {
+          lines: [
+            ['vanya', 'priya, shoot ka remaining advance aaj ho payega kya?'],
+            ['priya', 'yaar afternoon tak transfer kar dungi pakka, chal pehle chai maarte hain.'],
+            ['vanya', 'theek hai chal, baith ke baat karte hain.']
+          ],
+          plan: { destHub: 'tapriFront', act: 'chai', cue: 'chai saath mein', label: 'saath Chai Tapri', followLine: ['priya', 'agla project confirm hai tera, tension mat le.'] }
+        },
+        {
+          lines: [
+            ['priya', 'ek chhota colour tweak aur chahiye banner pe.'],
+            ['vanya', 'tu chhota bolke 3 changes bhej deti hai har baar!'],
+            ['priya', 'sorry yaar, next project mein bonus adjust kar dungi.']
+          ],
+          plan: null
+        }
       ],
       'meera|vanya': [
-        [ ['meera', 'vanya di, tera bacha hua 1500 monday shaam tak gpay kar dungi.'], ['vanya', 'koi jaldi nahi di, jab haath mein aaye bhej dena.'], ['meera', 'bas fitting orders nikal jaye aaj ke.'] ],
-        [ ['vanya', 'black saree ka fall mast baitha hai di!'], ['meera', 'teri pasand bhi classy hai, aajkal sab plain satin hi maangte hain.'] ]
+        {
+          lines: [
+            ['meera', 'vanya di, tera bacha hua 1500 monday shaam tak gpay kar dungi.'],
+            ['vanya', 'koi jaldi nahi di, jab haath mein aaye bhej dena.'],
+            ['meera', 'bas fitting orders nikal jaye aaj ke.']
+          ],
+          plan: null
+        },
+        {
+          lines: [
+            ['vanya', 'di 5 minute park side chalte hain? black saree ki fitting perfect thi!'],
+            ['meera', 'chalo yaar, thoda pair seedha ho jayega.']
+          ],
+          plan: { destHub: 'parkMid', act: 'chat', cue: 'saath walk', label: 'saath Local Park' }
+        }
       ],
       'arjun|siddharth': [
-        [ ['siddharth', 'bhai bike ki headlight flicker kar rahi hai raat ko.'], ['arjun', 'laa dekh leta hu, relay loose hoga, 10 minute lagenge.'], ['siddharth', 'chal badhiya, new year trek se pehle fit chahiye.'] ],
-        [ ['arjun', 'itne log ja rahe hain trek pe?'], ['siddharth', 'do logon ka deposit atka hai yaar, dekhte hain kya scene hai.'] ]
+        {
+          lines: [
+            ['siddharth', 'bhai cutting chai maarke aate hain tapri se?'],
+            ['arjun', 'chal bhai, relay check karne se pehle 5 minute break lete hain.']
+          ],
+          plan: { destHub: 'tapriFront', act: 'chai', cue: 'chai saath mein', label: 'saath Chai Tapri', followLine: ['arjun', 'new year trek se pehle bike fit kar dunga.'] }
+        }
       ],
       'arjun|vikram': [
-        [ ['vikram', 'subah wali doodh crate late aayi aaj, dimaag ghoom gaya.'], ['arjun', 'aajkal signal pe bhi lamba jam lag raha hai uncle.'], ['vikram', 'sahi baat hai, chai pi raha hai kya?'] ]
+        {
+          lines: [
+            ['vikram', 'subah wali doodh crate late aayi aaj. chal chai pi ke aate hain.'],
+            ['arjun', 'chalo uncle, main bhi 5 minute free hu.']
+          ],
+          plan: { destHub: 'tapriFront', act: 'chai', cue: 'chai saath mein', label: 'saath Chai Tapri' }
+        }
       ],
       'meera|neha': [
-        [ ['neha', 'di ye 31st ke cake orders ne maar diya hai, kitchen mein bahut garmi hai.'], ['meera', 'haan yaar, sab year-end ke liye last minute hi aate hain.'], ['neha', 'ek cup chai mil jaye toh zinda ho jau.'] ]
+        {
+          lines: [
+            ['neha', 'di ye cake orders ne maar diya hai, ek cup chai peene chalein?'],
+            ['meera', 'haan chal, boutique pe 10 minute shaanti hai abhi.']
+          ],
+          plan: { destHub: 'tapriFront', act: 'chai', cue: 'chai saath mein', label: 'saath Chai Tapri' }
+        }
       ],
       'aarav|kabir': [
-        [ ['aarav', 'bhai kal manager ne phir subah 9:45 sync rakh diya.'], ['kabir', 'same haal hai yaar, appraisal ka stress alag sar pe hai.'], ['aarav', 'chutti lene ka soch raha hu par guilt hota hai.'] ]
+        {
+          lines: [
+            ['aarav', 'bhai kal manager ne phir subah 9:45 sync rakh diya, promenade chalein?'],
+            ['kabir', 'haan chal yaar, dimaag thanda karte hain.']
+          ],
+          plan: { destHub: 'promMid', act: 'breeze', cue: 'walk saath mein', label: 'saath Promenade' }
+        }
       ],
       'ananya|vanya': [
-        [ ['ananya', 'creek pe hawa aaj kaafi thandi chal rahi hai.'], ['vanya', 'haan yaar, poora din laptop dekh kar aankhein dukh gayi thi.'], ['ananya', 'ek kaam karte hain, weekend ko kahin bahar baithte hain.'] ]
+        {
+          lines: [
+            ['ananya', 'creek pe hawa aaj kaafi thandi chal rahi hai, walk chalein?'],
+            ['vanya', 'haan yaar, laptop dekh ke aankhein dukh gayi thi. chalo!']
+          ],
+          plan: { destHub: 'promMid', act: 'breeze', cue: 'walk saath mein', label: 'saath Creek Promenade', followLine: ['ananya', 'weekend ko kahin acchi coffee pe chalte hain.'] }
+        }
       ]
     };
 
-    var GENERIC_PAIR_LINES = [
-      [['{a}', 'aaj mausam kaisa chip-chip sa ho raha hai na?'], ['{b}', 'haan coastal breeze se bhi zyada humidity hai.']],
-      [['{a}', '312 wali BEST bus dekhi kya abhi?'], ['{b}', 'abhi 5 minute pehle hi nikli yaar, auto lena padega.']],
-      [['{a}', 'chai peene chalein?'], ['{b}', 'haan ek cutting toh banti hai, thoda refresh ho jayenge.']],
-      [['{a}', 'aaj market mein kaafi bheed lag rahi hai.'], ['{b}', 'new year week hai na, sab shopping mein lage hain.']]
+    var GENERIC_PAIR_SCRIPTS = [
+      {
+        lines: [['{a}', 'chai peene chalein?'], ['{b}', 'haan ek cutting toh banti hai, chalo saath chalte hain!']],
+        plan: { destHub: 'tapriFront', act: 'chai', cue: 'chai saath mein', label: 'saath Chai Tapri' }
+      },
+      {
+        lines: [['{a}', 'promenade pe thodi hawa kha ke aate hain?'], ['{b}', 'haan badhiya idea hai, chalo!']],
+        plan: { destHub: 'promMid', act: 'breeze', cue: 'walk saath mein', label: 'saath Creek Promenade' }
+      },
+      {
+        lines: [['{a}', 'local park mein 5 minute baithte hain?'], ['{b}', 'haan chal, thoda break ho jayega.']],
+        plan: { destHub: 'parkMid', act: 'chat', cue: 'park saath mein', label: 'saath Local Park' }
+      },
+      {
+        lines: [['{a}', '312 wali BEST bus dekhi kya abhi?'], ['{b}', 'abhi 5 minute pehle hi nikli yaar, auto lena padega.']],
+        plan: null
+      }
     ];
 
     var SOLO_LINES = {
@@ -5627,6 +6101,37 @@
       });
     }
 
+    function releaseConvoLocks(planToRun) {
+      state.citizens.forEach(function (c) {
+        var a = actorData[c.id];
+        if (a && a.convoPartner) a.convoPartner = null;
+      });
+      if (planToRun && planToRun.participants && planToRun.participants.length === 2) {
+        var c1 = byId(planToRun.participants[0]);
+        var c2 = byId(planToRun.participants[1]);
+        var a1 = actorData[c1.id], a2 = actorData[c2.id];
+        if (a1 && a2 && c1.state !== 'sleep' && c2.state !== 'sleep') {
+          var gid = groupSeq++;
+          var baseWait = 28 + Math.random() * 10;
+          var g1 = {
+            mode: 'hub', hub: planToRun.destHub, act: planToRun.act, cue: planToRun.cue,
+            text: c2.name.split(' ')[0] + ' ke saath ' + planToRun.label + ' ja raha/rahi hai',
+            wait: baseWait, isGroup: true, followLine: planToRun.followLine || null
+          };
+          var g2 = {
+            mode: 'hub', hub: planToRun.destHub, act: planToRun.act, cue: planToRun.cue,
+            text: c1.name.split(' ')[0] + ' ke saath ' + planToRun.label + ' ja raha/rahi hai',
+            wait: baseWait, isGroup: true, followLine: null
+          };
+          a1.groupPlanId = gid; a1.groupPartnerId = c2.id; a1.groupDestHub = planToRun.destHub;
+          a2.groupPlanId = gid; a2.groupPartnerId = c1.id; a2.groupDestHub = planToRun.destHub;
+          sendActorTo(a1, c1, g1, false, -0.55, 0.2);
+          sendActorTo(a2, c2, g2, false,  0.55, -0.2);
+          pushLog('→ ' + c1.name.split(' ')[0].toLowerCase() + ' aur ' + c2.name.split(' ')[0].toLowerCase() + ' ' + planToRun.label + ' chal diye.', 'talk', false);
+        }
+      }
+    }
+
     function startNextSpeech(nowMs) {
       if (activeSpeech || speechQueue.length === 0) return;
       var nx = speechQueue.shift();
@@ -5649,17 +6154,43 @@
     function startPairConversation(c1, c2) {
       var k = [c1.id, c2.id].sort().join('|');
       var scripts = PAIR_CONVOS[k];
-      var picked;
+      var chosen;
       if (scripts && scripts.length) {
-        picked = pick(scripts);
+        chosen = pick(scripts);
       } else {
-        var raw = pick(GENERIC_PAIR_LINES);
-        picked = raw.map(function (ln) {
-          return [ln[0] === '{a}' ? c1.id : c2.id, ln[1]];
-        });
+        var raw = pick(GENERIC_PAIR_SCRIPTS);
+        chosen = {
+          lines: raw.lines.map(function (ln) {
+            return [ln[0] === '{a}' ? c1.id : c2.id, ln[1]];
+          }),
+          plan: raw.plan
+        };
       }
+
+      var a1 = actorData[c1.id], a2 = actorData[c2.id];
+      if (a1 && a2) {
+        a1.convoPartner = c2.id; a2.convoPartner = c1.id;
+        a1.path = []; a2.path = [];
+        a1.waitTimer = Math.max(a1.waitTimer, 22);
+        a2.waitTimer = Math.max(a2.waitTimer, 22);
+        if (!a1.inBalcony && !a2.inBalcony) {
+          a1.facing = Math.atan2(a2.x - a1.x, a2.z - a1.z);
+          a2.facing = Math.atan2(a1.x - a2.x, a1.z - a2.z);
+          a1.puppet.group.rotation.y = a1.facing;
+          a2.puppet.group.rotation.y = a2.facing;
+        }
+      }
+
+      pendingPlan = null;
+      if (chosen.plan && a1 && a2) {
+        var sameHub = (nearestHubKey(a1.x, a1.z) === chosen.plan.destHub && nearestHubKey(a2.x, a2.z) === chosen.plan.destHub);
+        if (!sameHub) {
+          pendingPlan = Object.assign({}, chosen.plan, { participants: [c1.id, c2.id] });
+        }
+      }
+
       var otherName = function (id) { return (id === c1.id ? c2 : c1).name.split(' ')[0]; };
-      picked.forEach(function (pair) {
+      chosen.lines.forEach(function (pair) {
         enqueueSpeechLine(pair[0], pair[1], otherName(pair[0]) + ' se', false, pair[0] === c1.id ? c2.id : c1.id);
       });
       lastPairKey = k;
@@ -5674,6 +6205,8 @@
       }
       speechQueue = [];
       activeSpeech = null;
+      pendingPlan = null;
+      releaseConvoLocks(null);
 
       var isPriv = settings.vaultOpen && (c.state === 'sleep' || Math.random() < 0.35);
       var line, ctxLabel;
@@ -5687,12 +6220,12 @@
       } else {
         var a1 = actorData[c.id];
         var mate = null;
-        if (a1 && !a1.inBalcony) {
+        if (a1 && !a1.inBalcony && a1.locState !== 'descending' && a1.locState !== 'ascending') {
           for (var i = 0; i < state.citizens.length; i++) {
             var o = state.citizens[i];
             if (o.id === c.id || o.state === 'sleep') continue;
             var a2 = actorData[o.id];
-            if (a2 && !a2.inBalcony && Math.hypot(a1.x - a2.x, a1.z - a2.z) < 6.5) {
+            if (a2 && !a2.inBalcony && a2.locState !== 'descending' && a2.locState !== 'ascending' && Math.hypot(a1.x - a2.x, a1.z - a2.z) < 7.5) {
               mate = o; break;
             }
           }
@@ -5715,6 +6248,9 @@
         if (speechQueue.length > 0) {
           setTimeout(function () { startNextSpeech(Date.now()); }, 420);
         } else {
+          var toExec = pendingPlan;
+          pendingPlan = null;
+          releaseConvoLocks(toExec);
           updateSubtitleUI();
         }
         return;
@@ -5725,7 +6261,7 @@
 
       if (followCitizenId && actorData[followCitizenId]) {
         var fc = byId(followCitizenId);
-        if (fc && fc.state !== 'sleep') {
+        if (fc && fc.state !== 'sleep' && !actorData[fc.id].groupPlanId) {
           triggerImmediateSpeech(followCitizenId);
           return;
         }
@@ -5733,11 +6269,11 @@
 
       for (var i = 0; i < state.citizens.length; i++) {
         var c1 = state.citizens[i], a1 = actorData[c1.id];
-        if (!a1 || c1.state === 'sleep' || a1.inBalcony || a1.path.length > 0) continue;
+        if (!a1 || c1.state === 'sleep' || a1.inBalcony || a1.path.length > 0 || a1.groupPlanId || a1.locState !== 'at_hub') continue;
         for (var j = i + 1; j < state.citizens.length; j++) {
           var c2 = state.citizens[j], a2 = actorData[c2.id];
-          if (!a2 || c2.state === 'sleep' || a2.inBalcony || a2.path.length > 0) continue;
-          if (Math.hypot(a1.x - a2.x, a1.z - a2.z) < 3.6) {
+          if (!a2 || c2.state === 'sleep' || a2.inBalcony || a2.path.length > 0 || a2.groupPlanId || a2.locState !== 'at_hub') continue;
+          if (Math.hypot(a1.x - a2.x, a1.z - a2.z) < 4.5) {
             var pk = [c1.id, c2.id].sort().join('|');
             if (pk !== lastPairKey || Math.random() < 0.45) {
               startPairConversation(c1, c2);
@@ -5747,7 +6283,7 @@
         }
       }
 
-      var awake = state.citizens.filter(function (c) { return c.state !== 'sleep'; });
+      var awake = state.citizens.filter(function (c) { return c.state !== 'sleep' && actorData[c.id] && actorData[c.id].locState !== 'descending' && actorData[c.id].locState !== 'ascending'; });
       if (awake.length > 0) {
         var cx = camState.target[0], cz = camState.target[2];
         awake.sort(function (a, b) {
@@ -5760,6 +6296,132 @@
       } else {
         lastConvoAt = now - 4000;
       }
+    }
+
+    // -----------------------------
+    // Live Smartphone Screen Viewer (Shows exact active apps, chats, GPay, notes & Vault drafts!)
+    // -----------------------------
+    function renderPhoneModal() {
+      var modal = document.getElementById('phoneModal');
+      if (!modal || !modal.classList.contains('open') || !phoneCitizenId) return;
+      var c = byId(phoneCitizenId);
+      if (!c) return;
+      var app = getActivePhoneApp(c);
+      var batPct = clamp(Math.round(18 + c.energy * 0.78), 14, 99);
+
+      document.getElementById('phTime').textContent = fmtClock(state.simMs);
+      document.getElementById('phStat').textContent = '4G · ' + batPct + '%';
+      document.getElementById('phAv').src = AVATAR_URLS[c.id] || '';
+      document.getElementById('phOwner').textContent = c.name.split(' ')[0] + ' ka Phone';
+      document.getElementById('phActivity').textContent = app.name + ' · ' + app.hint;
+
+      document.querySelectorAll('#phTabs button').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-ptab') === phoneTab);
+      });
+
+      var scr = document.getElementById('phScreen');
+      var useTab = (phoneTab === 'live') ? app.key : phoneTab;
+      var h = '';
+
+      if (useTab === 'lock') {
+        var latestMsg = c.chats.length ? c.chats[c.chats.length - 1] : null;
+        h += '<div class="ph-lock">' +
+          '<div class="ph-lock-time">' + fmtClock(state.simMs).replace(/ (AM|PM)/, '') + '</div>' +
+          '<div class="ph-lock-date">' + fmtDayShort(state.simMs) + ' · Mumbai</div>' +
+          (c.id === 'vanya' ? '<div class="ph-notif"><strong>⏰ Alarm</strong><div style="color:#cbd5e1;">08:30 AM · Weekday start</div></div>' : '') +
+          (latestMsg ? '<div class="ph-notif"><strong>💬 ' + esc(latestMsg.name || c.partner) + '</strong><div style="color:#dbeafe;">' + esc(latestMsg.text) + '</div></div>' : '') +
+          '<div class="ph-notif"><strong>🔋 Battery</strong><div style="color:#cbd5e1;">' + batPct + '% · Do Not Disturb ' + (c.state === 'sleep' ? 'ON' : 'OFF') + '</div></div>' +
+        '</div>';
+      } else if (useTab === 'wa') {
+        h += '<div class="ph-app-head" style="color:#25d366;">' +
+          '<span>💬 WhatsApp · ' + esc(c.partner && c.partner !== '—' ? c.partner : 'Recent') + '</span>' +
+          '<span style="font-size:9px;color:#8696a0;">' + (c.id === 'vanya' ? 'blue tick OFF' : (c.state === 'sleep' ? 'last seen recently' : 'online')) + '</span>' +
+        '</div>';
+        if (c.chats.length === 0) {
+          h += '<div class="ph-card" style="color:var(--muted);">No recent chat opened right now.</div>';
+        } else {
+          c.chats.slice(-5).forEach(function (m) {
+            h += '<div class="ph-wa-msg ' + (m.from === 'me' ? 'me' : '') + '">' +
+              (m.from !== 'me' ? '<div style="font-size:9px;color:#53bdeb;font-weight:700;">' + esc(m.name || c.partner) + '</div>' : '') +
+              '<div>' + esc(m.text) + '</div>' +
+              '<div class="ph-t">' + esc(m.time) + (m.from === 'me' ? ' ✓✓' : '') + '</div>' +
+            '</div>';
+          });
+        }
+        if (settings.vaultOpen && c.drafts && c.drafts.length > 0) {
+          h += '<div class="ph-wa-input draft"><span>' + esc(c.drafts[c.drafts.length - 1].text) + '<span class="ph-cursor"></span></span></div>';
+        } else if (!settings.vaultOpen && c.drafts && c.drafts.length > 0) {
+          h += '<div class="ph-wa-input" style="color:var(--muted);font-size:10px;">🔒 1 unsent draft hidden (Vault unlock karo)</div>';
+        } else {
+          h += '<div class="ph-wa-input" style="color:#8696a0;">Message<span class="ph-cursor"></span></div>';
+        }
+      } else if (useTab === 'pay') {
+        h += '<div class="ph-app-head" style="color:#818cf8;"><span>₹ GPay / Bank</span><span style="font-size:9px;color:var(--muted);">HDFC •• 4182</span></div>';
+        h += '<div class="ph-card" style="background:linear-gradient(135deg,#1f2744,#141a2b);">' +
+          '<div style="font-size:10px;color:#94a3b8;">Available Balance</div>' +
+          '<div style="font-size:22px;font-weight:800;color:#eef2ff;margin:2px 0;">₹' + c.cash.toLocaleString('en-IN') + '</div>' +
+          '<div style="font-size:10px;color:#a5b4fc;">' + esc(c.pending) + '</div>' +
+        '</div>';
+        if (c.id === 'arjun') {
+          h += '<div class="ph-card">' + (settings.vaultOpen ? '🔐 <strong>Side Account (Hidden):</strong> ₹38,000 saved for shop deposit.' : '🔒 Hidden savings entry locked (Vault ON karo).') + '</div>';
+        }
+        h += '<div class="ph-card" style="font-size:10.5px;color:#cbd5e1;"><strong>Recent Activity</strong><br/>• Tapri Chai · ₹20 (UPI)<br/>• Local Store · ₹185</div>';
+      } else if (useTab === 'insta') {
+        var reelCopy = c.id === 'vanya' ? 'Bandra dusk cafe reel · muted audio'
+          : (c.id === 'siddharth' ? 'Sahyadri foggy trek story · 2h ago'
+          : (c.id === 'diya' ? 'Late-night rain & lofi quote reel' : 'Mumbai coastal promenade reel'));
+        h += '<div class="ph-app-head" style="color:#f472b6;"><span>📸 Instagram</span><span style="font-size:9px;color:var(--muted);">For You</span></div>';
+        h += '<div class="ph-reel">' +
+          '<div class="ph-rtag">REEL · ' + (settings.soundOn ? '🔊' : '🔇') + '</div>' +
+          '<div style="font-size:12px;font-weight:700;color:#fff;">' + esc(reelCopy) + '</div>' +
+          '<div style="font-size:10px;color:#cbd5e1;margin-top:3px;">@mumbai.evening · 14.2k likes · scrolling</div>' +
+        '</div>';
+        h += '<div class="ph-card" style="font-size:10.5px;color:var(--muted);">DMs quiet · ' + (c.chats.length ? 'last ping from ' + esc(c.partner) : 'no unread DMs') + '</div>';
+      } else if (useTab === 'notes') {
+        h += '<div class="ph-app-head" style="color:var(--amber);"><span>📝 Notes &amp; Thoughts</span><span style="font-size:9px;color:var(--muted);">Local</span></div>';
+        h += '<div class="ph-card"><strong>Public Note</strong><div style="color:#cbd5e1;margin-top:3px;">' + esc(c.publicNote) + '</div></div>';
+        if (settings.vaultOpen) {
+          h += '<div class="ph-card" style="border-color:rgba(235,111,122,0.45);background:rgba(235,111,122,0.08);">' +
+            '<strong style="color:var(--rose);">🔐 Private Diary / Vault</strong>' +
+            '<div style="color:#f9d8dc;margin-top:4px;">' + esc(c.privateVault) + '</div>' +
+          '</div>';
+        } else {
+          h += '<div class="ph-card" style="text-align:center;color:var(--muted);">🔒 Private folder locked · Top 🔒 dabao dekhne ke liye.</div>';
+        }
+      } else {
+        var title = app.name;
+        var detail = c.activity;
+        if (c.id === 'vanya') detail = 'bandra_client_v4_FINAL.fig\n• 3 naye "small tweak" comments pending\n• Invoice ₹12,000 reminder draft';
+        else if (c.id === 'rohan') detail = 'Ridge Tower NOC Console\n• Node-03 Latency: 14ms OK\n• UPS Load: ' + state.city.netLoad + '% · Shift on';
+        else if (c.id === 'priya') detail = 'D2C Dispatch Queue\n• 18 boxes packed\n• Courier pickup due\n• Vanya advance pending';
+        else if (c.id === 'meera') detail = 'Boutique Register\n• Black saree fall — done\n• Maroon kurti — 7 PM fitting\n• ₹1,500 Vanya settle';
+        else if (c.id === 'neha') detail = 'Kitchen Orders\n• Oven 180°C preheat\n• 31st half kg chocoholic confirmed';
+        else if (c.id === 'aarav') detail = 'Corporate Sync\n• Manager: 09:45 Q4 Tracker\n• Appraisal sheet open';
+        else if (c.id === 'ananya') detail = 'CAD Viewer\n• South Facade Elevation v2\n• Balcony louver notes';
+        else if (c.id === 'vikram') detail = 'Shop Stock\n• Dairy crate ₹2,140\n• Bread restock morning';
+        h += '<div class="ph-app-head" style="color:var(--accent);"><span>💻 ' + esc(title) + '</span><span style="font-size:9px;color:var(--green);">ACTIVE</span></div>';
+        h += '<div class="ph-card" style="white-space:pre-line;line-height:1.45;color:#e2e8f0;">' + esc(detail) + '</div>';
+        h += '<div class="ph-card" style="font-size:10.5px;color:var(--muted);">Mood: ' + c.mood + ' · Stress: ' + c.stress + ' · Energy: ' + c.energy + '</div>';
+      }
+
+      scr.innerHTML = h;
+    }
+
+    function openPhoneViewer(id) {
+      var targetId = id || followCitizenId || selectedCitizenId;
+      if (!targetId) {
+        var awake = state.citizens.filter(function (c) { return c.state !== 'sleep'; });
+        targetId = awake.length ? awake[0].id : 'vanya';
+      }
+      phoneCitizenId = targetId;
+      phoneTab = 'live';
+      document.getElementById('phoneModal').classList.add('open');
+      renderPhoneModal();
+    }
+
+    function closePhoneViewer() {
+      document.getElementById('phoneModal').classList.remove('open');
+      phoneCitizenId = null;
     }
 
     function updateSubtitleUI() {
@@ -5780,87 +6442,247 @@
       document.getElementById('sdWave').style.display = (settings.soundOn && settings.voiceLang !== 'off') ? 'inline-flex' : 'none';
     }
 
+    function getActivePhoneApp(c) {
+      var p = getISTParts(state.simMs);
+      if (c.state === 'sleep') return { key: 'lock', name: 'Lock Screen', col: 0x64748b, hint: 'alarm / notifications' };
+      if (activeSpeech && activeSpeech.speakerId === c.id && activeSpeech.ctx === 'phone / solo') {
+        return { key: 'wa', name: 'WhatsApp', col: 0x25d366, hint: 'typing / reading chat' };
+      }
+      if (c.id === 'rohan' && c.state === 'work') return { key: 'work', name: 'Server Ops', col: 0x38bdf8, hint: 'Ridge Node-03' };
+      if (c.id === 'vanya') {
+        if (c.state === 'work' && p.frac < 18) return { key: 'work', name: 'Figma', col: 0xa855f7, hint: 'client revisions' };
+        if (p.frac >= 21 || p.frac < 9.5) return { key: 'wa', name: 'WhatsApp', col: 0x25d366, hint: 'Kabir chat' };
+        return (Math.floor(p.min / 15) % 2 === 0)
+          ? { key: 'insta', name: 'Instagram', col: 0xe1306c, hint: 'reels scroll' }
+          : { key: 'pay', name: 'GPay', col: 0x4f46e5, hint: 'balance check' };
+      }
+      if (c.id === 'kabir' || c.id === 'diya') {
+        if (p.frac >= 20 || p.frac < 9.5) return { key: 'wa', name: 'WhatsApp', col: 0x25d366, hint: 'draft / chat' };
+        return c.state === 'work'
+          ? { key: 'work', name: 'Slack / Mail', col: 0x38bdf8, hint: 'work updates' }
+          : { key: 'insta', name: 'Instagram', col: 0xe1306c, hint: 'feed scroll' };
+      }
+      if (c.id === 'priya') return { key: 'work', name: 'Shiprocket', col: 0xf59e0b, hint: 'dispatch labels' };
+      if (c.id === 'meera') return { key: 'work', name: 'Orders Book', col: 0xc9858a, hint: 'stitching list' };
+      if (c.id === 'neha') return { key: 'work', name: 'Oven / Orders', col: 0xe2a898, hint: 'baking prep' };
+      if (c.id === 'arjun') return { key: 'pay', name: 'GPay / Notes', col: 0x4f46e5, hint: 'repair income' };
+      if (c.id === 'vikram') return { key: 'work', name: 'Store Ledger', col: 0x84cc16, hint: 'dairy crates' };
+      if (c.id === 'siddharth') return { key: 'insta', name: 'Instagram', col: 0xe1306c, hint: 'trek stories' };
+      if (c.id === 'aarav') return { key: 'work', name: 'Teams / Mail', col: 0x38bdf8, hint: 'Q4 sync' };
+      if (c.id === 'ananya') return { key: 'work', name: 'CAD Sketch', col: 0x818cf8, hint: 'facade notes' };
+      return { key: 'wa', name: 'WhatsApp', col: 0x25d366, hint: 'messages' };
+    }
+
     function stepLiveActors(dt, timeSec) {
       var p = getISTParts(state.simMs);
       var isNight = p.frac >= 19.0 || p.frac < 5.5;
       var moveFactor = (state.speed === 0) ? 0 : Math.min(2.2, 1 + Math.log10(Math.max(1, state.speed)) * 0.45);
       var effDt = dt * moveFactor;
 
-      // 1. Core 12 citizens
       state.citizens.forEach(function (c) {
         var a = actorData[c.id];
         if (!a) return;
 
-        // If citizen went to sleep while outdoors, immediately move back home balcony
-        if (c.state === 'sleep' && !a.inBalcony) {
-          assignActorGoal(a, c, true);
+        var appInfo = getActivePhoneApp(c);
+        a.phoneApp = appInfo.key;
+        if (a.puppet.phoneProp && a.puppet.phoneProp.material) {
+          a.puppet.phoneProp.material.color.setHex(appInfo.col);
         }
 
-        // Advance along walking path
-        if (a.path && a.path.length > 0 && moveFactor > 0) {
-          var wp = a.path[0];
-          var dx = wp[0] - a.x;
-          var dz = wp[2] - a.z;
-          var dist = Math.hypot(dx, dz);
-          var step = a.speed * effDt;
-          if (dist <= step + 0.08) {
-            a.x = wp[0]; a.y = wp[1]; a.z = wp[2];
-            a.path.shift();
-          } else {
-            a.x += (dx / dist) * step;
-            a.z += (dz / dist) * step;
-            a.y += (wp[1] - a.y) * Math.min(1, effDt * 4);
-            var tgtYaw = Math.atan2(dx, dz);
-            var diff = tgtYaw - a.facing;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            while (diff < -Math.PI) diff += Math.PI * 2;
-            a.facing += diff * Math.min(1, dt * 6.5);
+        // Smooth lift / stairs descent from balcony -> ground door
+        if (a.locState === 'descending') {
+          if (moveFactor > 0) a.transitTimer -= effDt;
+          var uDown = 1 - clamp(a.transitTimer / Math.max(0.1, a.transitDur), 0, 1);
+          a.x = a.transitX; a.z = a.transitZ;
+          a.y = a.transitStartY + (a.transitEndY - a.transitStartY) * uDown;
+          a.puppet.group.visible = false;
+          if (a.transitTimer <= 0) {
+            a.y = a.transitEndY;
+            a.inBalcony = false;
+            a.locState = 'walking';
+            var hKey = homeHubFor(c.id);
+            a.puppet.group.position.set(a.x, a.y, a.z);
+            a.puppet.group.visible = true;
+            var targetHub = a.nextHubAfterDescent || hKey;
+            a.path = makePathNodes(hKey, targetHub, a.nextJx || 0, a.nextJz || 0);
+            if (a.path.length > 1 && Math.hypot(a.path[0][0] - a.x, a.path[0][2] - a.z) < 1.2) {
+              a.path.shift();
+            }
+            a.curHub = targetHub;
+            a.cue = (a.pendingGoal && a.pendingGoal.cue) ? a.pendingGoal.cue : 'walking';
+            if (a.pendingGoal && a.pendingGoal.text) c.activity = a.pendingGoal.text;
           }
-          a.puppet.group.position.set(a.x, a.y, a.z);
-          a.puppet.group.rotation.y = a.facing;
-          animateActorPose(a.puppet, 'walk', timeSec + a.phase);
+          c.pos[0] = a.x; c.pos[1] = a.y; c.pos[2] = a.z;
+          return;
+        }
+
+        // Smooth lift / stairs ascent from ground door -> balcony/bed
+        if (a.locState === 'ascending') {
+          if (moveFactor > 0) a.transitTimer -= effDt;
+          var uUp = 1 - clamp(a.transitTimer / Math.max(0.1, a.transitDur), 0, 1);
+          var bpUp = BALCONY_SPOTS[c.id] || c.pos;
+          a.x = bpUp[0]; a.z = bpUp[2];
+          a.y = a.transitStartY + (bpUp[1] - a.transitStartY) * uUp;
+          a.puppet.group.visible = false;
+          if (a.transitTimer <= 0) {
+            a.y = bpUp[1];
+            a.inBalcony = true;
+            a.locState = 'at_balcony';
+            a.puppet.group.position.set(a.x, a.y, a.z);
+            a.puppet.group.rotation.y = 0;
+            a.puppet.group.visible = true;
+            if (c.state === 'sleep') {
+              a.act = 'sleep';
+              a.cue = c.id === 'vanya' ? '8:30 alarm' : (c.id === 'kabir' ? 'halki neend' : 'rest');
+              c.activity = c.id === 'vanya' ? 'So rahi hai (8:30 AM alarm set)' : 'So raha / so rahi hai';
+            } else {
+              a.act = (a.pendingGoal && a.pendingGoal.act) || 'phone';
+              a.cue = (a.pendingGoal && a.pendingGoal.cue) || 'balcony';
+              if (a.pendingGoal && a.pendingGoal.text) c.activity = a.pendingGoal.text;
+            }
+          }
+          c.pos[0] = a.x; c.pos[1] = a.y; c.pos[2] = a.z;
+          return;
+        }
+
+        // Lock position & face partner during active live conversation
+        if (a.convoPartner && actorData[a.convoPartner]) {
+          var pAct = actorData[a.convoPartner];
+          if (!a.inBalcony && !pAct.inBalcony) {
+            a.facing = Math.atan2(pAct.x - a.x, pAct.z - a.z);
+            a.puppet.group.rotation.y = a.facing;
+          }
+          var isSpkNow = activeSpeech && activeSpeech.speakerId === c.id;
+          animateActorPose(a.puppet, isSpkNow ? 'speak' : 'chat', timeSec + a.phase);
+          c.pos[0] = a.x; c.pos[1] = a.y; c.pos[2] = a.z;
+          return;
+        }
+
+        // Sleep walk-home trigger (NO teleport mid-road!)
+        if (c.state === 'sleep' && !a.inBalcony && a.locState !== 'returning_home') {
+          assignActorGoal(a, c, false);
+        }
+
+        // Advance along verified footpath / zebra crossing waypoints
+        if (a.path && a.path.length > 0) {
+          var wp = a.path[0];
+          var crossingNow = ((wp[3] === 'crossS' && Math.abs(a.x - 11.5) < 2.2 && a.z < 7.6) ||
+                             (wp[3] === 'crossN' && Math.abs(a.x - 11.5) < 2.2 && a.z > 15.0));
+          var carInBox = false;
+          if (crossingNow) {
+            for (var vi = 0; vi < vehicles.length; vi++) {
+              if (Math.abs(vehicles[vi].x - 11.5) < 6.2) { carInBox = true; break; }
+            }
+          }
+          if (crossingNow && (roadSigPhase !== 2 || carInBox)) {
+            a.cue = 'signal wait';
+            a.puppet.group.rotation.y = (wp[3] === 'crossS') ? 0 : Math.PI;
+            animateActorPose(a.puppet, 'idle', timeSec + a.phase);
+          } else if (moveFactor > 0) {
+            var dx = wp[0] - a.x;
+            var dz = wp[2] - a.z;
+            var dist = Math.hypot(dx, dz);
+            var step = a.speed * effDt;
+            if (dist <= step + 0.08) {
+              a.x = wp[0]; a.y = wp[1]; a.z = wp[2];
+              a.path.shift();
+              if (a.path.length === 0) {
+                if (a.locState === 'returning_home') {
+                  var bpEnd = BALCONY_SPOTS[c.id] || c.pos;
+                  if (c.id === 'meera' || c.id === 'vikram' || c.id === 'arjun') {
+                    a.inBalcony = true; a.locState = 'at_balcony';
+                    a.x = bpEnd[0]; a.y = bpEnd[1]; a.z = bpEnd[2];
+                    a.puppet.group.position.set(a.x, a.y, a.z);
+                    a.puppet.group.rotation.y = 0;
+                  } else {
+                    var flr = Math.max(1, Math.round(bpEnd[1] / 2.6));
+                    a.locState = 'ascending';
+                    a.transitDur = 2.0 + flr * 0.7;
+                    a.transitTimer = a.transitDur;
+                    a.transitStartY = a.y;
+                    a.cue = 'lift se upar';
+                    c.activity = c.state === 'sleep' ? 'Lift se flat ja raha/rahi hai (sone)' : 'Lift se ghar ja raha/rahi hai';
+                    a.puppet.group.visible = false;
+                  }
+                } else {
+                  a.locState = 'at_hub';
+                  if (a.groupPlanId && a.groupPartnerId) {
+                    var mateC = byId(a.groupPartnerId);
+                    var mateA = actorData[a.groupPartnerId];
+                    c.activity = mateC.name.split(' ')[0] + ' ke saath ' + (a.act === 'chai' ? 'cutting chai pi raha/rahi hai' : (a.act === 'breeze' ? 'promenade pe walk / baat' : 'time spend kar raha/rahi hai'));
+                    if (mateA) {
+                      a.facing = Math.atan2(mateA.x - a.x, mateA.z - a.z);
+                      a.puppet.group.rotation.y = a.facing;
+                    }
+                    if (a.pendingGoal && a.pendingGoal.followLine && !activeSpeech) {
+                      var fl = a.pendingGoal.followLine;
+                      a.pendingGoal.followLine = null;
+                      enqueueSpeechLine(fl[0], fl[1], a.act === 'chai' ? 'tapri pe' : 'saath mein', false);
+                      startNextSpeech(Date.now());
+                    }
+                  } else if (a.pendingGoal && a.pendingGoal.cue) {
+                    a.cue = a.pendingGoal.cue;
+                  }
+                }
+              }
+            } else {
+              a.x += (dx / dist) * step;
+              a.z += (dz / dist) * step;
+              a.y += (wp[1] - a.y) * Math.min(1, effDt * 4);
+              var tgtYaw = Math.atan2(dx, dz);
+              var diff = tgtYaw - a.facing;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              a.facing += diff * Math.min(1, dt * 6.5);
+            }
+            a.puppet.group.position.set(a.x, a.y, a.z);
+            a.puppet.group.rotation.y = a.facing;
+            animateActorPose(a.puppet, 'walk', timeSec + a.phase);
+          }
         } else {
-          // Arrived at spot -> play real live action pose (or speaking lip-sync + gesture!)
           var isTalking = activeSpeech && activeSpeech.speakerId === c.id && c.state !== 'sleep';
           animateActorPose(a.puppet, c.state === 'sleep' ? 'sleep' : (isTalking ? 'speak' : a.act), timeSec + a.phase);
           if (moveFactor > 0) {
-            a.waitTimer -= effDt;
-            if (a.waitTimer <= 0) {
-              assignActorGoal(a, c, false);
+            var partnerRef = (a.groupPlanId && a.groupPartnerId) ? actorData[a.groupPartnerId] : null;
+            var partnerStillMoving = partnerRef && (partnerRef.path.length > 0 || partnerRef.locState === 'descending');
+            if (!partnerStillMoving) {
+              a.waitTimer -= effDt;
+              if (a.waitTimer <= 0) {
+                if (a.groupPlanId) {
+                  a.groupPlanId = 0; a.groupPartnerId = null; a.groupDestHub = null;
+                  if (partnerRef) { partnerRef.groupPlanId = 0; partnerRef.groupPartnerId = null; partnerRef.groupDestHub = null; }
+                }
+                assignActorGoal(a, c, false);
+              }
             }
           }
         }
 
-        // Subtle selection / follow highlight pulse
         if (a.puppet.ring) {
           var sel = (selectedCitizenId === c.id || followCitizenId === c.id);
           a.puppet.ring.material.opacity = sel ? (0.72 + Math.sin(timeSec * 5) * 0.22) : (c.state === 'sleep' ? 0.16 : 0.42);
           var rs = sel ? 1.25 : 1.0;
           a.puppet.ring.scale.set(rs, rs, 1);
         }
-
-        // Sync live coords back for pins, follow camera, & 2D map
         c.pos[0] = a.x; c.pos[1] = a.y; c.pos[2] = a.z;
       });
 
-      // Check close pairs -> auto chat gesture & facing each other!
       for (var i = 0; i < state.citizens.length; i++) {
         var c1 = state.citizens[i], a1 = actorData[c1.id];
-        if (!a1 || c1.state === 'sleep' || a1.inBalcony || a1.path.length > 0) continue;
+        if (!a1 || c1.state === 'sleep' || a1.inBalcony || a1.path.length > 0 || a1.locState !== 'at_hub') continue;
         for (var j = i + 1; j < state.citizens.length; j++) {
           var c2 = state.citizens[j], a2 = actorData[c2.id];
-          if (!a2 || c2.state === 'sleep' || a2.inBalcony || a2.path.length > 0) continue;
+          if (!a2 || c2.state === 'sleep' || a2.inBalcony || a2.path.length > 0 || a2.locState !== 'at_hub') continue;
           var dd = Math.hypot(a1.x - a2.x, a1.z - a2.z);
           if (dd > 0.3 && dd < 2.8) {
             a1.puppet.group.rotation.y = Math.atan2(a2.x - a1.x, a2.z - a1.z);
             a2.puppet.group.rotation.y = Math.atan2(a1.x - a2.x, a1.z - a2.z);
-            if (a1.act !== 'chai') animateActorPose(a1.puppet, 'chat', timeSec + a1.phase);
-            if (a2.act !== 'chai') animateActorPose(a2.puppet, 'chat', timeSec + a2.phase);
+            if (a1.act !== 'chai' && (!activeSpeech || activeSpeech.speakerId !== c1.id)) animateActorPose(a1.puppet, 'chat', timeSec + a1.phase);
+            if (a2.act !== 'chai' && (!activeSpeech || activeSpeech.speakerId !== c2.id)) animateActorPose(a2.puppet, 'chat', timeSec + a2.phase);
           }
         }
       }
 
-      // 2. Ambient Mumbai locals & joggers
       var tapriOpen = (p.frac >= 6 && p.frac < 23.6);
       ambientActors.forEach(function (amb) {
         if (amb.kind === 'tapri_wala') {
@@ -5877,7 +6699,6 @@
           if (tapriOpen) animateActorPose(amb.puppet, 'chai', timeSec + amb.phase);
           return;
         }
-        // Walking / jogging locals (less crowded late at night)
         var activeAtNight = (amb.kind === 'footpath' && amb.phase < 2.5);
         amb.puppet.group.visible = (!isNight || activeAtNight);
         if (!amb.puppet.group.visible) return;
@@ -5896,7 +6717,6 @@
         }
       });
 
-      // 3. Stray dogs roaming / resting
       strayDogs.forEach(function (dg) {
         if (isNight) {
           dg.group.position.y = dg.y - 0.14;
@@ -5919,7 +6739,6 @@
         }
       });
 
-      // 4. Gliding crows/birds overhead (daytime)
       skyBirds.forEach(function (b) {
         b.group.visible = !isNight;
         if (isNight) return;
@@ -5927,11 +6746,9 @@
         b.group.position.set(12 + Math.cos(b.ang) * b.rad, b.h + Math.sin(timeSec * 0.7 + b.ang) * 0.6, 18 + Math.sin(b.ang) * (b.rad * 0.55));
         b.group.rotation.y = -b.ang;
         var flap = Math.sin(timeSec * 4.5 + b.ang * 3) * 0.42;
-        b.wl.rotation.z = flap;
-        b.wr.rotation.z = -flap;
+        b.wl.rotation.z = flap; b.wr.rotation.z = -flap;
       });
 
-      // 5. Chai steam rising & billboarding toward camera
       steamPuffs.forEach(function (sf) {
         sf.mesh.visible = tapriOpen;
         if (!tapriOpen) return;
@@ -5942,25 +6759,24 @@
         if (camera) sf.mesh.lookAt(camera.position);
       });
 
-      // 6. Camera follow mode tracking & FPP visibility
       state.citizens.forEach(function (cc) {
         var aa = actorData[cc.id];
         if (!aa) return;
-        aa.puppet.group.visible = !(camMode === 'fpp' && followCitizenId === cc.id && activeTab === 'world');
+        if (aa.locState === 'descending' || aa.locState === 'ascending') {
+          aa.puppet.group.visible = false;
+        } else {
+          aa.puppet.group.visible = !(camMode === 'fpp' && followCitizenId === cc.id && activeTab === 'world');
+        }
       });
 
       if (followCitizenId && actorData[followCitizenId] && activeTab === 'world') {
         var fa = actorData[followCitizenId];
         var fc = byId(followCitizenId);
         var ft = document.getElementById('followText');
-        var actTxt = (fc && fc.state === 'sleep') ? (fa.cue || 'so rahi hai') : (fa.path.length > 0 ? 'walking' : (fa.cue || 'active'));
-        if (ft && fc) {
-          ft.textContent = fc.name.split(' ')[0] + ' · ' + actTxt;
-        }
+        var actTxt = (fc && fc.state === 'sleep' && fa.inBalcony) ? (fa.cue || 'so rahi hai') : (fa.locState === 'descending' ? 'lift ↓' : (fa.locState === 'ascending' ? 'lift ↑' : (fa.path.length > 0 ? 'walking' : (fa.cue || 'active'))));
+        if (ft && fc) ft.textContent = fc.name.split(' ')[0] + ' · ' + actTxt;
         var fh = document.getElementById('fppHint');
-        if (fh && fc && camMode === 'fpp') {
-          fh.textContent = 'FPP · ' + fc.name.split(' ')[0] + ' (' + actTxt + ') · swipe to look';
-        }
+        if (fh && fc && camMode === 'fpp') fh.textContent = 'FPP · ' + fc.name.split(' ')[0] + ' (' + actTxt + ') · swipe to look';
       }
     }
 
@@ -5985,7 +6801,7 @@
         var actObj = actorData[c.id];
         if (actObj) {
           syncActorOutfit(actObj, c);
-          if (c.state === 'sleep' && !actObj.inBalcony) assignActorGoal(actObj, c, true);
+          if (c.state === 'sleep' && !actObj.inBalcony && actObj.locState !== 'returning_home' && actObj.locState !== 'ascending' && !actObj.convoPartner) assignActorGoal(actObj, c, false);
         }
         var wm = winMeshes[c.id];
         if (wm && wm.material) {
@@ -6231,6 +7047,8 @@
     function updatePovButtonsUI() {
       var isFollow = (camMode === 'tpp' || camMode === 'fpp') && !!followCitizenId;
       document.getElementById('followPill').classList.toggle('show', activeTab === 'world' && isFollow);
+      var scLift = document.getElementById('sideControls');
+      if (scLift) scLift.classList.toggle('lifted', activeTab === 'world' && isFollow);
       updateSubtitleUI();
       document.getElementById('fppHud').classList.toggle('show', activeTab === 'world' && camMode === 'fpp' && !!followCitizenId);
       document.getElementById('modeTppBtn').classList.toggle('active', camMode === 'tpp');
@@ -6385,7 +7203,7 @@
           el.classList.toggle('speaking', !!isSpk);
           var actSpan = el.querySelector('.pin-act');
           var am = actionMeta(c.state === 'sleep' ? 'sleep' : (a && a.path.length > 0 ? 'walk' : (a ? a.act : 'phone')));
-          if (actSpan) actSpan.textContent = isSpk ? (settings.soundOn ? '🔊' : '💬') : am.icon;
+          if (actSpan) actSpan.textContent = (a && a.locState === 'descending') ? '↓' : ((a && a.locState === 'ascending') ? '↑' : (a && a.act === 'phone' ? '📱' : am.icon));
 
           if (sNode && settings.showSubtitles && isSpk) {
             var spKey = activeSpeech.startedAt + '|' + (settings.soundOn ? 1 : 0);
@@ -6393,21 +7211,21 @@
               sNode.setAttribute('data-sk', spKey);
               sNode.classList.toggle('priv', !!activeSpeech.priv);
               var waveHtml = (settings.soundOn && settings.voiceLang !== 'off') ? '<span class="sb-wave"><i></i><i></i><i></i></span>' : '';
-              var tagTxt = activeSpeech.priv ? '💭 ' + esc(c.name.split(' ')[0]) + ' (thought)' : (settings.soundOn ? '🔊 ' : '💬 ') + esc(c.name.split(' ')[0]);
+              var tagTxt = activeSpeech.priv ? esc(c.name.split(' ')[0]) + ' · thought' : esc(c.name.split(' ')[0]) + (activeSpeech.ctx ? ' · ' + esc(activeSpeech.ctx) : '');
               sNode.innerHTML = '<div class="sb-head"><span>' + tagTxt + '</span>' + waveHtml + '</div><div>“' + esc(activeSpeech.text) + '”</div>';
             }
-            var clampX = clamp(sx, 114, w - 114);
+            var clampX = clamp(sx, 114, Math.max(120, w - 156));
             var sbY = show ? (sy - 32) : (sy - 10);
             sNode.style.display = 'block';
             sNode.style.left = clampX + 'px';
-            sNode.style.top = Math.max(106, sbY) + 'px';
+            sNode.style.top = clamp(sbY, 108, Math.max(120, h - 188)) + 'px';
             if (bb) bb.style.display = 'none';
           } else {
             if (sNode) sNode.style.display = 'none';
             if (bb) {
               var isFocused = (followCitizenId === c.id || selectedCitizenId === c.id);
               if (show && ((showBub && (c.state !== 'sleep' || isFocused)) || isFocused)) {
-                var txt = (c.state === 'sleep') ? (a ? a.cue : 'sleep') : (a && a.path.length > 0 ? 'chal raha/rahi' : (a ? a.cue : c.state));
+                var txt = (c.state === 'sleep' && a && a.inBalcony) ? (a.cue || 'sleep') : ((a && a.locState === 'descending') ? 'lift se niche' : ((a && a.locState === 'ascending') ? 'lift se upar' : ((a && a.path.length > 0) ? (a.cue === 'signal wait' ? 'signal wait' : (a.groupPlanId ? a.cue : 'walking')) : ((a && a.act === 'phone') ? getActivePhoneApp(c).name : (a ? a.cue : c.state)))));
                 bb.textContent = am.icon + ' ' + txt;
                 bb.style.display = 'block';
                 bb.style.left = sx + 'px';
@@ -6676,7 +7494,8 @@
         ctx.font = '600 9.5px sans-serif';
         ctx.textAlign = 'center';
         var sp2d = activeSpeech && activeSpeech.speakerId === c.id;
-        ctx.fillText(c.name.split(' ')[0] + ' ' + (sp2d ? (settings.soundOn ? '🔊' : '💬') : am.icon), px, py - 9);
+        var act2d = (a && a.locState === 'descending') ? '↓' : ((a && a.locState === 'ascending') ? '↑' : ((a && a.act === 'phone') ? '📱' : am.icon));
+        ctx.fillText(c.name.split(' ')[0] + ' ' + (sp2d ? '💬' : act2d), px, py - 9);
         mapHitBoxes.push({ id: c.id, x: px, y: py, r: 18 });
       });
     }
@@ -6740,6 +7559,8 @@
       document.getElementById('panelMore').classList.toggle('open', tab === 'more');
 
       document.getElementById('camBar').style.display = (tab === 'world') ? 'flex' : 'none';
+      var scEl = document.getElementById('sideControls');
+      if (scEl) scEl.classList.toggle('hidden', tab !== 'world');
       document.getElementById('tickerBar').style.display = (tab === 'world') ? 'flex' : 'none';
       updatePovButtonsUI();
 
@@ -6775,21 +7596,31 @@
 
       var mb = document.getElementById('muteBtn');
       if (mb) {
-        mb.textContent = settings.soundOn ? '🔊' : '🔇';
-        mb.classList.toggle('sound-on', !!settings.soundOn);
-        mb.classList.toggle('sound-off', !settings.soundOn);
+        var mi = document.getElementById('muteIco'), ml = document.getElementById('muteLbl');
+        if (mi) mi.textContent = settings.soundOn ? '🔊' : '🔇';
+        if (ml) ml.textContent = settings.soundOn ? 'On' : 'Mute';
+        mb.classList.toggle('on', !!settings.soundOn);
+        mb.classList.toggle('off', !settings.soundOn);
       }
       var cb = document.getElementById('ccBtn');
       if (cb) {
-        cb.classList.toggle('cc-on', !!settings.showSubtitles);
-        cb.style.opacity = settings.showSubtitles ? '1' : '0.48';
+        var cl = document.getElementById('ccLbl');
+        if (cl) cl.textContent = settings.showSubtitles ? 'Subs' : 'Off';
+        cb.classList.toggle('on', !!settings.showSubtitles);
+        cb.classList.toggle('off', !settings.showSubtitles);
+      }
+      var pb = document.getElementById('pinToggleBtn');
+      if (pb) {
+        var pl = document.getElementById('pinLbl');
+        if (pl) pl.textContent = settings.showPins ? 'Pins' : 'Off';
+        pb.classList.toggle('on', !!settings.showPins);
+        pb.classList.toggle('off', !settings.showPins);
       }
 
       var vb = document.getElementById('vaultBtn');
       vb.textContent = settings.vaultOpen ? '🔓' : '🔒';
       vb.classList.toggle('active', settings.vaultOpen);
 
-      document.getElementById('pinToggleBtn').style.opacity = settings.showPins ? '1' : '0.45';
       document.getElementById('jumpToggleBtn').textContent = 'Vault: ' + (settings.vaultOpen ? 'ON' : 'OFF');
 
       // Ticker shows latest allowed log
@@ -6822,6 +7653,7 @@
               '</div>' +
             '</div>' +
             '<div style="display:flex;align-items:center;gap:5px;">' +
+              '<button class="btn sm ph-mini" data-phid="' + esc(c.id) + '" title="Live Phone" style="min-height:24px;padding:0 6px;font-size:10.5px;">📱</button>' +
               '<button class="btn sm pov-mini" data-fid="' + esc(c.id) + '" data-mode="tpp" style="min-height:24px;padding:0 7px;font-size:10px;">TPP</button>' +
               '<button class="btn sm pov-mini" data-fid="' + esc(c.id) + '" data-mode="fpp" style="min-height:24px;padding:0 7px;font-size:10px;border-color:rgba(78,205,196,0.45);color:var(--accent);">FPP</button>' +
               '<span class="badge ' + badgeCls + '">' + esc(c.state.toUpperCase()) + '</span>' +
@@ -6835,6 +7667,12 @@
         '</div>';
       });
       list.innerHTML = html || '<div style="text-align:center;color:var(--muted);padding:24px;">Abhi sab so rahe hain.</div>';
+      list.querySelectorAll('.ph-mini').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          openPhoneViewer(btn.getAttribute('data-phid'));
+        });
+      });
       list.querySelectorAll('.pov-mini').forEach(function (btn) {
         btn.addEventListener('click', function (e) {
           e.stopPropagation();
@@ -6977,6 +7815,7 @@
             '<div class="la-text">' + esc(c.activity) + '</div>' +
           '</div>' +
           '<div style="display:flex;gap:5px;flex-shrink:0;">' +
+            '<button class="btn sm" id="phoneFromSheet" title="See live phone screen">📱</button>' +
             '<button class="btn sm" id="listenFromSheet" title="Hear live talk">👂</button>' +
             '<button class="btn sm" id="tppFromSheet">TPP</button>' +
             '<button class="btn primary sm" id="fppFromSheet">FPP</button>' +
@@ -6987,7 +7826,10 @@
           '<span class="badge">₹' + c.cash.toLocaleString('en-IN') + '</span>' +
           '<span class="badge">' + esc(c.wardrobe) + '</span>' +
         '</div>' +
-        '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">' + esc(c.pending) + (CHAR_VIS[id] ? ' · <span style="color:var(--accent);">Pehchaan: ' + esc(CHAR_VIS[id].desc) + '</span>' : '') + '</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">' +
+          '<span style="font-size:11px;color:var(--muted);">' + esc(c.pending) + (CHAR_VIS[id] ? ' · <span style="color:var(--accent);">' + esc(CHAR_VIS[id].desc) + '</span>' : '') + '</span>' +
+          '<button class="ph-btn-chip" id="phoneChipSheet">📱 ' + esc(getActivePhoneApp(c).name) + ' dekh rahe hain</button>' +
+        '</div>' +
         '<div class="stat-grid">' +
           '<div class="stat-box"><div class="stat-label"><span>Energy</span><span>' + c.energy + '</span></div><div class="bar"><i style="width:' + c.energy + '%;background:var(--accent);"></i></div></div>' +
           '<div class="stat-box"><div class="stat-label"><span>Mood</span><span>' + c.mood + '</span></div><div class="bar"><i style="width:' + c.mood + '%;background:var(--green);"></i></div></div>' +
@@ -7023,6 +7865,10 @@
           document.getElementById('imgLightbox').classList.add('open');
         });
       });
+      var pfs = document.getElementById('phoneFromSheet');
+      if (pfs) pfs.addEventListener('click', function () { openPhoneViewer(id); });
+      var pcs = document.getElementById('phoneChipSheet');
+      if (pcs) pcs.addEventListener('click', function () { openPhoneViewer(id); });
       var lb = document.getElementById('listenFromSheet');
       if (lb) lb.addEventListener('click', function () {
         closeCitizen();
@@ -7071,7 +7917,7 @@
         b.classList.toggle('active', b.getAttribute('data-vlang') === (settings.voiceLang || 'en-IN'));
       });
       document.getElementById('apiKeyInput').value = settings.geminiKey || '';
-      document.getElementById('engineInfo').textContent = 'Build: v7 Live Voices + Subtitles + Faces · Renderer: ' + (settings.gfx === '2d' || !hasThree ? '2D Canvas Fallback' : 'Three.js WebGL (' + settings.gfx.toUpperCase() + ')') + ' · Storage OK';
+      document.getElementById('engineInfo').textContent = 'Build: v8 Real Logic + Group Plans + Live Phone · Renderer: ' + (settings.gfx === '2d' || !hasThree ? '2D Canvas Fallback' : 'Three.js WebGL (' + settings.gfx.toUpperCase() + ')') + ' · Storage OK';
       var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
       document.getElementById('pwaStatus').textContent = isStandalone ? 'Running as installed App' : 'Browser mode · Ready to install';
     }
@@ -7138,6 +7984,22 @@
 
     document.getElementById('muteBtn').addEventListener('click', toggleSound);
     document.getElementById('ccBtn').addEventListener('click', toggleSubtitles);
+    document.getElementById('sidePhoneBtn').addEventListener('click', function () {
+      openPhoneViewer(followCitizenId || selectedCitizenId);
+    });
+    document.getElementById('followPhoneBtn').addEventListener('click', function () {
+      if (followCitizenId) openPhoneViewer(followCitizenId);
+    });
+    document.getElementById('phCloseBtn').addEventListener('click', closePhoneViewer);
+    document.getElementById('phoneModal').addEventListener('click', function (e) {
+      if (e.target === e.currentTarget) closePhoneViewer();
+    });
+    document.querySelectorAll('#phTabs button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        phoneTab = b.getAttribute('data-ptab');
+        renderPhoneModal();
+      });
+    });
     document.getElementById('followListenBtn').addEventListener('click', function () {
       if (followCitizenId) triggerImmediateSpeech(followCitizenId);
     });
@@ -7177,6 +8039,7 @@
       settings.vaultOpen = !settings.vaultOpen;
       saveSettings();
       refreshAllUI();
+      if (phoneCitizenId) renderPhoneModal();
       showToast(settings.vaultOpen ? 'Private Vault unlocked' : 'Private Vault locked');
     });
 
@@ -7484,9 +8347,28 @@
         render2D(timeSec);
       } else {
         applyCamera(false, timeSec);
-        // Traffic left-hand lane animation
-        vehicles.forEach(function (v) {
-          v.x += v.dir * v.speed * dt;
+        // Signal-synchronized Indian left-hand lane traffic with anti-bunching!
+        var sigMod = timeSec % 18.0;
+        roadSigPhase = (sigMod < 9.5) ? 0 : ((sigMod < 11.8) ? 1 : 2);
+        vehicles.forEach(function (v, idx) {
+          var vSpeed = v.speed;
+          if (roadSigPhase !== 0) {
+            if (v.dir === 1 && v.x > 0.5 && v.x < 6.6) {
+              vSpeed = Math.max(0, v.speed * ((6.2 - v.x) / 5.7));
+              if (v.x > 5.7) vSpeed = 0;
+            } else if (v.dir === -1 && v.x < 22.5 && v.x > 16.4) {
+              vSpeed = Math.max(0, v.speed * ((v.x - 16.8) / 5.7));
+              if (v.x < 17.3) vSpeed = 0;
+            }
+          }
+          for (var j = 0; j < vehicles.length; j++) {
+            if (j === idx || vehicles[j].dir !== v.dir) continue;
+            var gap = (vehicles[j].x - v.x) * v.dir;
+            if (gap > 0 && gap < 8.5) {
+              vSpeed = Math.min(vSpeed, Math.max(0, (gap - 6.8) * 2.5));
+            }
+          }
+          v.x += v.dir * vSpeed * dt;
           if (v.x > 68) v.x = -44;
           if (v.x < -44) v.x = 68;
           v.mesh.position.x = v.x;
@@ -7503,10 +8385,9 @@
           vehWheels[wi].rotation.y -= dt * 7.5;
         }
         // Traffic signal cycle (Red -> Green -> Amber)
-        var sigPhase = Math.floor(timeSec / 5.5) % 3;
         sigLights.forEach(function (bulbs) {
           for (var sb = 0; sb < 3; sb++) {
-            var activeIdx = (sigPhase === 0 ? 2 : (sigPhase === 1 ? 1 : 0));
+            var activeIdx = (roadSigPhase === 0 ? 2 : (roadSigPhase === 1 ? 1 : 0));
             bulbs[sb].material.emissiveIntensity = (sb === activeIdx) ? 2.4 : 0.08;
           }
         });
@@ -7546,6 +8427,7 @@
         refreshHUD();
         updateWorldStateVisuals();
         updateSubtitleUI();
+        if (phoneCitizenId) renderPhoneModal();
         if (activeTab === 'city') renderCity();
       }
       if (Date.now() - lastSave > 10000) {
