@@ -1738,8 +1738,8 @@
         </div>
         <div style="font-size:11px;color:var(--muted);margin:9px 0 6px;font-weight:600;">VOICE ACCENT</div>
         <div class="seg" id="voiceLangSeg">
-          <button data-vlang="en-IN">Indian Eng</button>
-          <button data-vlang="hi-IN">Hindi</button>
+          <button data-vlang="hi-IN">Hindi (IN)</button>
+          <button data-vlang="en-IN">Hinglish (IN)</button>
           <button data-vlang="off">Only Amb</button>
         </div>
         <div class="btn-row" style="margin-top:9px;">
@@ -1928,7 +1928,7 @@
         soundOn: false,      // Default MUTED for public safety!
         showSubtitles: true, // Subtitles ON so muted mode still reads everything
         ambientAudio: true,
-        voiceLang: 'en-IN',  // 'en-IN' | 'hi-IN' | 'off'
+        voiceLang: 'hi-IN',  // 'hi-IN' (default) | 'en-IN' | 'off'
         geminiKey: ''
       };
     }
@@ -1945,7 +1945,7 @@
           if (typeof parsed.showSubtitles === 'undefined') merged.showSubtitles = true;
           if (typeof parsed.ambientAudio === 'undefined') merged.ambientAudio = true;
           if (typeof parsed.soundOn === 'undefined') merged.soundOn = false;
-          if (!merged.voiceLang) merged.voiceLang = 'en-IN';
+          if (!merged.voiceLang || merged.voiceLang === 'en-IN') merged.voiceLang = 'hi-IN';
           return merged;
         }
       } catch (e) {}
@@ -2202,7 +2202,7 @@
       var now = Date.now();
       var startAt = settings.liveClockSync ? now : START_EPOCH;
       return {
-        version: 8,
+        version: 9,
         simMs: startAt,
         speed: 1,
         manualTime: false,
@@ -2238,8 +2238,8 @@
               upgradedFromV1 = true;
               s.manualTime = false;
             }
-            if ((s.version || 1) < 8) {
-              s.version = 8;
+            if ((s.version || 1) < 9) {
+              s.version = 9;
             }
             if (typeof s.manualTime === 'undefined') s.manualTime = false;
             return s;
@@ -5764,28 +5764,28 @@
     // -----------------------------
     // Live Hinglish Dialogue, Overhead Subtitles & Web Speech Audio Engine (v7)
     // -----------------------------
-    // Paired invitations carry explicit `plan` so characters ACTUALLY GO TOGETHER after saying yes!
+    // Natural Everyday Spoken Hindi (Devanagari) so Android/Chrome Hindi (IN) TTS sounds clean & Indian!
     var PAIR_CONVOS = {
       'kabir|vanya': [
         {
           lines: [
-            ['vanya', 'chai peene chalein? subah se client edits ne dimaag kharab kiya hai.'],
-            ['kabir', 'haan ek cutting adrak wali toh banti hai, chalo saath chalte hain!']
+            ['vanya', 'चाय पीने चलें? सुबह से क्लाइंट के बदलावों ने दिमाग खराब कर दिया है।'],
+            ['kabir', 'हाँ, एक कटिंग अदरक वाली तो बनती है, चलो साथ चलते हैं!']
           ],
-          plan: { destHub: 'tapriFront', act: 'chai', cue: 'chai saath mein', label: 'saath Chai Tapri', followLine: ['kabir', 'ye garam adrak chai mast bani hai aaj.'] }
+          plan: { destHub: 'tapriFront', act: 'chai', cue: 'चाय साथ में', label: 'साथ चाय टपरी', followLine: ['kabir', 'ये गरम अदरक चाय मस्त बनी है आज।'] }
         },
         {
           lines: [
-            ['kabir', 'break pe ho? promenade pe thodi hawa kha ke aate hain.'],
-            ['vanya', 'haan 10 minute chahiye, chalo chalte hain!']
+            ['kabir', 'ब्रेक पर हो? प्रोमेनेड पर थोड़ी हवा खाकर आते हैं।'],
+            ['vanya', 'हाँ, दस मिनट चाहिए, चलो चलते हैं!']
           ],
-          plan: { destHub: 'promMid', act: 'breeze', cue: 'walk saath mein', label: 'saath Creek Promenade', followLine: ['vanya', 'yahan aake thoda fresh lagta hai.'] }
+          plan: { destHub: 'promMid', act: 'breeze', cue: 'वॉक साथ में', label: 'साथ क्रीक प्रोमेनेड', followLine: ['vanya', 'यहाँ आकर थोड़ा फ्रेश लगता है।'] }
         },
         {
           lines: [
-            ['vanya', 'saturday wali shaam ke baad tum kaafi quiet ho gaye.'],
-            ['kabir', 'arre nahi, bas office aur credit card wala load chal raha tha.'],
-            ['vanya', 'hmm theek hai, bata diya karo.']
+            ['vanya', 'शनिवार वाली शाम के बाद तुम काफी शांत हो गए।'],
+            ['kabir', 'अरे नहीं, बस ऑफिस और क्रेडिट कार्ड वाला टेंशन चल रहा था।'],
+            ['vanya', 'हम्म ठीक है, बता दिया करो।']
           ],
           plan: null
         }
@@ -5793,17 +5793,17 @@
       'priya|vanya': [
         {
           lines: [
-            ['vanya', 'priya, shoot ka remaining advance aaj ho payega kya?'],
-            ['priya', 'yaar afternoon tak transfer kar dungi pakka, chal pehle chai maarte hain.'],
-            ['vanya', 'theek hai chal, baith ke baat karte hain.']
+            ['vanya', 'प्रिया, शूट का बाकी एडवांस आज हो पाएगा क्या?'],
+            ['priya', 'यार दोपहर तक ट्रांसफर कर दूँगी पक्का, चल पहले चाय पीते हैं।'],
+            ['vanya', 'ठीक है चल, बैठकर बात करते हैं।']
           ],
-          plan: { destHub: 'tapriFront', act: 'chai', cue: 'chai saath mein', label: 'saath Chai Tapri', followLine: ['priya', 'agla project confirm hai tera, tension mat le.'] }
+          plan: { destHub: 'tapriFront', act: 'chai', cue: 'चाय साथ में', label: 'साथ चाय टपरी', followLine: ['priya', 'अगला प्रोजेक्ट पक्का तेरा है, टेंशन मत ले।'] }
         },
         {
           lines: [
-            ['priya', 'ek chhota colour tweak aur chahiye banner pe.'],
-            ['vanya', 'tu chhota bolke 3 changes bhej deti hai har baar!'],
-            ['priya', 'sorry yaar, next project mein bonus adjust kar dungi.']
+            ['priya', 'एक छोटा कलर चेंज और चाहिए बैनर पर।'],
+            ['vanya', 'तू छोटा बोलकर तीन बदलाव भेज देती है हर बार!'],
+            ['priya', 'सॉरी यार, अगले प्रोजेक्ट में बोनस एडजस्ट कर दूँगी।']
           ],
           plan: null
         }
@@ -5811,114 +5811,114 @@
       'meera|vanya': [
         {
           lines: [
-            ['meera', 'vanya di, tera bacha hua 1500 monday shaam tak gpay kar dungi.'],
-            ['vanya', 'koi jaldi nahi di, jab haath mein aaye bhej dena.'],
-            ['meera', 'bas fitting orders nikal jaye aaj ke.']
+            ['meera', 'वान्या दी, तेरे बाकी पंद्रह सौ सोमवार शाम तक जीपे कर दूँगी।'],
+            ['vanya', 'कोई जल्दी नहीं दी, जब हाथ में आए भेज देना।'],
+            ['meera', 'बस आज के फिटिंग ऑर्डर निकल जाएं।']
           ],
           plan: null
         },
         {
           lines: [
-            ['vanya', 'di 5 minute park side chalte hain? black saree ki fitting perfect thi!'],
-            ['meera', 'chalo yaar, thoda pair seedha ho jayega.']
+            ['vanya', 'दी, पाँच मिनट पार्क साइड चलें? ब्लैक साड़ी की फिटिंग एकदम सही थी!'],
+            ['meera', 'चलो यार, थोड़ा पैर भी सीधा हो जाएगा।']
           ],
-          plan: { destHub: 'parkMid', act: 'chat', cue: 'saath walk', label: 'saath Local Park' }
+          plan: { destHub: 'parkMid', act: 'chat', cue: 'साथ वॉक', label: 'साथ लोकल पार्क' }
         }
       ],
       'arjun|siddharth': [
         {
           lines: [
-            ['siddharth', 'bhai cutting chai maarke aate hain tapri se?'],
-            ['arjun', 'chal bhai, relay check karne se pehle 5 minute break lete hain.']
+            ['siddharth', 'भाई, टपरी से कटिंग चाय मारकर आते हैं?'],
+            ['arjun', 'चल भाई, रिले चेक करने से पहले पाँच मिनट ब्रेक लेते हैं।']
           ],
-          plan: { destHub: 'tapriFront', act: 'chai', cue: 'chai saath mein', label: 'saath Chai Tapri', followLine: ['arjun', 'new year trek se pehle bike fit kar dunga.'] }
+          plan: { destHub: 'tapriFront', act: 'chai', cue: 'चाय साथ में', label: 'साथ चाय टपरी', followLine: ['arjun', 'नए साल के ट्रेक से पहले बाइक फिट कर दूँगा।'] }
         }
       ],
       'arjun|vikram': [
         {
           lines: [
-            ['vikram', 'subah wali doodh crate late aayi aaj. chal chai pi ke aate hain.'],
-            ['arjun', 'chalo uncle, main bhi 5 minute free hu.']
+            ['vikram', 'सुबह वाली दूध क्रेट लेट आई आज। चल चाय पीकर आते हैं।'],
+            ['arjun', 'चलो अंकल, मैं भी पाँच मिनट फ्री हूँ।']
           ],
-          plan: { destHub: 'tapriFront', act: 'chai', cue: 'chai saath mein', label: 'saath Chai Tapri' }
+          plan: { destHub: 'tapriFront', act: 'chai', cue: 'चाय साथ में', label: 'साथ चाय टपरी' }
         }
       ],
       'meera|neha': [
         {
           lines: [
-            ['neha', 'di ye cake orders ne maar diya hai, ek cup chai peene chalein?'],
-            ['meera', 'haan chal, boutique pe 10 minute shaanti hai abhi.']
+            ['neha', 'दी, ये केक ऑर्डर्स ने थका दिया है, एक कप चाय पीने चलें?'],
+            ['meera', 'हाँ चल, बुटीक पर अभी दस मिनट शांति है।']
           ],
-          plan: { destHub: 'tapriFront', act: 'chai', cue: 'chai saath mein', label: 'saath Chai Tapri' }
+          plan: { destHub: 'tapriFront', act: 'chai', cue: 'चाय साथ में', label: 'साथ चाय टपरी' }
         }
       ],
       'aarav|kabir': [
         {
           lines: [
-            ['aarav', 'bhai kal manager ne phir subah 9:45 sync rakh diya, promenade chalein?'],
-            ['kabir', 'haan chal yaar, dimaag thanda karte hain.']
+            ['aarav', 'भाई, कल मैनेजर ने फिर सुबह पौने दस की मीटिंग रख दी, प्रोमेनेड चलें?'],
+            ['kabir', 'हाँ चल यार, थोड़ा दिमाग ठंडा करते हैं।']
           ],
-          plan: { destHub: 'promMid', act: 'breeze', cue: 'walk saath mein', label: 'saath Promenade' }
+          plan: { destHub: 'promMid', act: 'breeze', cue: 'वॉक साथ में', label: 'साथ प्रोमेनेड' }
         }
       ],
       'ananya|vanya': [
         {
           lines: [
-            ['ananya', 'creek pe hawa aaj kaafi thandi chal rahi hai, walk chalein?'],
-            ['vanya', 'haan yaar, laptop dekh ke aankhein dukh gayi thi. chalo!']
+            ['ananya', 'क्रीक पर हवा आज काफी ठंडी चल रही है, वॉक पर चलें?'],
+            ['vanya', 'हाँ यार, लैपटॉप देखकर आँखें दुख गई थीं। चलो!']
           ],
-          plan: { destHub: 'promMid', act: 'breeze', cue: 'walk saath mein', label: 'saath Creek Promenade', followLine: ['ananya', 'weekend ko kahin acchi coffee pe chalte hain.'] }
+          plan: { destHub: 'promMid', act: 'breeze', cue: 'वॉक साथ में', label: 'साथ क्रीक प्रोमेनेड', followLine: ['ananya', 'वीकेंड पर कहीं अच्छी कॉफी पीने चलते हैं।'] }
         }
       ]
     };
 
     var GENERIC_PAIR_SCRIPTS = [
       {
-        lines: [['{a}', 'chai peene chalein?'], ['{b}', 'haan ek cutting toh banti hai, chalo saath chalte hain!']],
-        plan: { destHub: 'tapriFront', act: 'chai', cue: 'chai saath mein', label: 'saath Chai Tapri' }
+        lines: [['{a}', 'चाय पीने चलें?'], ['{b}', 'हाँ एक कटिंग तो बनती है, चलो साथ चलते हैं!']],
+        plan: { destHub: 'tapriFront', act: 'chai', cue: 'चाय साथ में', label: 'साथ चाय टपरी' }
       },
       {
-        lines: [['{a}', 'promenade pe thodi hawa kha ke aate hain?'], ['{b}', 'haan badhiya idea hai, chalo!']],
-        plan: { destHub: 'promMid', act: 'breeze', cue: 'walk saath mein', label: 'saath Creek Promenade' }
+        lines: [['{a}', 'प्रोमेनेड पर थोड़ी हवा खाकर आते हैं?'], ['{b}', 'हाँ बढ़िया आइडिया है, चलो!']],
+        plan: { destHub: 'promMid', act: 'breeze', cue: 'वॉक साथ में', label: 'साथ क्रीक प्रोमेनेड' }
       },
       {
-        lines: [['{a}', 'local park mein 5 minute baithte hain?'], ['{b}', 'haan chal, thoda break ho jayega.']],
-        plan: { destHub: 'parkMid', act: 'chat', cue: 'park saath mein', label: 'saath Local Park' }
+        lines: [['{a}', 'लोकल पार्क में पाँच मिनट बैठते हैं?'], ['{b}', 'हाँ चल, थोड़ा ब्रेक हो जाएगा।']],
+        plan: { destHub: 'parkMid', act: 'chat', cue: 'पार्क साथ में', label: 'साथ लोकल पार्क' }
       },
       {
-        lines: [['{a}', '312 wali BEST bus dekhi kya abhi?'], ['{b}', 'abhi 5 minute pehle hi nikli yaar, auto lena padega.']],
+        lines: [['{a}', 'तीन सौ बारह वाली बस देखी क्या अभी?'], ['{b}', 'अभी पाँच मिनट पहले ही निकली यार, ऑटो लेना पड़ेगा।']],
         plan: null
       }
     ];
 
     var SOLO_LINES = {
-      vanya:     ['client ko phir se wahi file bhej di, ab dekhte hain kya bolte hain.', 'aaj plain routine mein nahi nikalna, shaam ko thoda dhang se ready hona hai.', 'chai ke bina kaam start hi nahi hota yaar.'],
-      kabir:     ['ye spreadsheet khatam hi nahi ho rahi... thoda break lena padega.', 'call karna chahiye ya nahi? rehne do, subah dekhte hain.', 'neend kam hai aur coffee zyada ho gayi aaj.'],
-      rohan:     ['server latency normal hai, ek aur raat ki shift bas.', 'phone pe nisha: duty pe hi hu yaar, subah sone se pehle message kar dunga.', '23 minute ki call ke baad thoda shaant lag raha hai tower.'],
-      diya:      ['online dikh raha hai phir bhi reply nahi... main bhi kyun wait karu.', 'andheri office ka traffic alag jaan le leta hai.', 'rehne do, zyada bolungi toh kahega overthink mat kar.'],
-      meera:     ['ye maroon kurti ka kaam shaam tak dena hai, silai tez karni padegi.', '25 tareekh ko baat ho gayi toh dil halka hua, bas ab sab sambhal jaye.', 'dukaan ka shutter abhi thodi der mein upar karti hu.'],
-      priya:     ['dispatch labels ready hain, bas courier wala time pe aa jaye.', 'competitors ka growth dekh kar kabhi kabhi ajeeb doubt aata hai.', 'vanya ka advance aaj clear karna hai yaar.'],
-      siddharth: ['phone pe: bhai 31st ke bonfire ka final list bhej de jaldi.', 'seen karke chhod diya... koi nahi, apna plan phir bhi solid hai.', 'terrace pe hawa badhiya hogi aaj shaam.'],
-      arjun:     ['is wiring ka earth loose lag raha hai, check karni padegi.', 'is mahine thoda aur side account mein rakh liya toh apni shop close hai.', 'ek cutting chai ke bina haath nahi chalega.'],
-      neha:      ['oven preheated hai, brownies batch check karna padega.', 'sab khush ho jaate hain cake se, mera rest hamesha agle din pe chala jata hai.', 'client ka advance aaye toh chocolate stock lau.'],
-      aarav:     ['9:45 ka sync phir aane wala hai... kab switch karunga yaar.', 'ek solo trip chahiye bina laptop aur office calls ke.', 'creek ke paas 10 minute shaanti se khada rehta hu.'],
-      ananya:    ['balcony ke plants mein aaj paani daalna hai.', 'is facade ka drawing studio jaane se pehle finish karna hai.', 'kitna calm lag raha hai ye lane shaam ko.'],
-      vikram:    ['subah 6:15 pe crate aa gayi toh theek, warna line lag jaati hai.', 'bhaiyya 10 rupaye chhutta milega kya?', 'store mein bread stock khatam hone wala hai.']
+      vanya:     ['क्लाइंट को फिर से वही फाइल भेज दी, अब देखते हैं क्या बोलते हैं।', 'आज सादे रूटीन में नहीं निकलना, शाम को थोड़ा ढंग से तैयार होना है।', 'चाय के बिना काम शुरू ही नहीं होता यार।'],
+      kabir:     ['ये स्प्रेडशीट खत्म ही नहीं हो रही... थोड़ा ब्रेक लेना पड़ेगा।', 'कॉल करना चाहिए या नहीं? रहने दो, सुबह देखते हैं।', 'नींद कम है और कॉफी ज्यादा हो गई आज।'],
+      rohan:     ['सर्वर बिल्कुल नॉर्मल है, बस एक और रात की शिफ्ट।', 'फोन पर निशा से बात हुई: ड्यूटी पर ही हूँ यार, सुबह सोने से पहले मैसेज कर दूँगा।', 'तेईस मिनट की कॉल के बाद थोड़ा शांत लग रहा है टावर।'],
+      diya:      ['ऑनलाइन दिख रहा है फिर भी रिप्लाई नहीं... मैं भी क्यों इंतजार करूँ।', 'अंधेरी ऑफिस का ट्रैफिक अलग जान ले लेता है।', 'रहने दो, ज्यादा बोलूँगी तो कहेगा ओवरथिंक मत कर।'],
+      meera:     ['ये मैरून कुर्ती का काम शाम तक देना है, सिलाई तेज करनी पड़ेगी।', 'पच्चीस तारीख को बात हो गई तो दिल हल्का हुआ, बस अब सब संभल जाए।', 'दुकान का शटर अभी थोड़ी देर में ऊपर करती हूँ।'],
+      priya:     ['डिस्पैच लेबल तैयार हैं, बस कूरियर वाला टाइम पर आ जाए।', 'दूसरों की ग्रोथ देखकर कभी-कभी अजीब डाउट आता है।', 'वान्या का एडवांस आज क्लियर करना है यार।'],
+      siddharth: ['फोन पर: भाई इकतीस तारीख के बोनफायर की फाइनल लिस्ट भेज दे जल्दी।', 'सीन करके छोड़ दिया... कोई नहीं, अपना प्लान फिर भी सॉलिड है।', 'टेरेस पर हवा बढ़िया होगी आज शाम।'],
+      arjun:     ['इस वायरिंग का अर्थ ढीला लग रहा है, चेक करनी पड़ेगी।', 'इस महीने थोड़ा और साइड अकाउंट में रख लिया तो अपनी दुकान करीब है।', 'एक कटिंग चाय के बिना हाथ नहीं चलेगा।'],
+      neha:      ['ओवन गरम हो चुका है, ब्राउनी का बैच चेक करना पड़ेगा।', 'सब खुश हो जाते हैं केक से, मेरा आराम हमेशा अगले दिन पर चला जाता है।', 'क्लाइंट का एडवांस आए तो चॉकलेट स्टॉक लाऊँ।'],
+      aarav:     ['पौने दस की मीटिंग फिर आने वाली है... कब स्विच करूँगा यार।', 'एक सोलो ट्रिप चाहिए बिना लैपटॉप और ऑफिस कॉल के।', 'क्रीक के पास दस मिनट शांति से खड़ा रहता हूँ।'],
+      ananya:    ['बालकनी के पौधों में आज पानी डालना है।', 'स्टूडियो जाने से पहले इस नक्शे को पूरा करना है।', 'कितना शांत लग रहा है ये रास्ता शाम को।'],
+      vikram:    ['सुबह सवा छह बजे क्रेट आ गई तो ठीक, वरना लाइन लग जाती है।', 'भैया, दस रुपये छुट्टा मिलेगा क्या?','दुकान में ब्रेड का स्टॉक खत्म होने वाला है।']
     };
 
     var PRIVATE_WHISPERS = {
-      vanya:     ['purana voice note folder delete karne ka mann hi nahi karta...', 'kabir se baat karke accha lagta hai par pata nahi sirf comfort hai ya kuch aur.'],
-      kabir:     ['12:48 pe type karke backspace maar diya... kabhi kabhi sab autopilot lagta hai.'],
-      rohan:     ['hoodie abhi bhi nisha ki almirah mein hai... shaadi ka topic isliye taalta hu kyunki khud confused hu.'],
-      diya:      ['gussa draft mein hi reh gaya... darr lagta hai zyada bolungi toh door ho jayega.'],
-      meera:     ['paise ka pressure na hota toh shayad family aage badhane ka sochte.'],
-      priya:     ['bolti hu focus sirf kaam hai... par akele raat mein kisi ke hone ki kami lagti hai.'],
-      siddharth: ['sabko lagta hai masti wala dost hu... koi serious partner ki tarah dekhta hi nahi.'],
-      arjun:     ['ghar pe bina bataye 38 hazar side jama kar liye... jan mein shop ka risk lu ya nahi.'],
-      neha:      ['ghar mein space hi nahi hai ki apni life ya iccha ke baare mein soch pau.'],
-      aarav:     ['zimmedariyon ke neeche apni khud ki saari wish list dab gayi hai.'],
-      ananya:    ['chup rehna loneliness nahi hai... bas kisi steady safe connection ka wait hai.'],
-      vikram:    ['biwi ke saath purani shaanti acchi hai... bas bacchon ka future set ho jaye.']
+      vanya:     ['पुराना वॉइस नोट फोल्डर डिलीट करने का मन ही नहीं करता...', 'कबीर से बात करके अच्छा लगता है पर पता नहीं सिर्फ आराम है या कुछ और।'],
+      kabir:     ['रात पौने एक बजे टाइप करके बैकस्पेस मार दिया... कभी-कभी सब ऑटोपायलट लगता है।'],
+      rohan:     ['हुडी अभी भी निशा की अलमारी में है... शादी की बात इसलिए टालता हूँ क्योंकि खुद कन्फ्यूज हूँ।'],
+      diya:      ['गुस्सा ड्राफ्ट में ही रह गया... डर लगता है ज्यादा बोलूँगी तो दूर हो जाएगा।'],
+      meera:     ['पैसे का दबाव न होता तो शायद परिवार आगे बढ़ाने का सोचते।'],
+      priya:     ['बोलती हूँ ध्यान सिर्फ काम पर है... पर अकेली रात में किसी के होने की कमी लगती है।'],
+      siddharth: ['सबको लगता है मस्ती वाला दोस्त हूँ... कोई सीरियस पार्टनर की तरह देखता ही नहीं।'],
+      arjun:     ['घर पर बिना बताए अड़तीस हजार साइड में जमा कर लिए... जनवरी में दुकान का रिस्क लूँ या नहीं।'],
+      neha:      ['घर में इतनी जगह ही नहीं है कि अपनी जिंदगी या इच्छा के बारे में सोच पाऊँ।'],
+      aarav:     ['जिम्मेदारियों के नीचे अपनी खुद की सारी इच्छाएं दब गई हैं।'],
+      ananya:    ['चुप रहने का मतलब अकेलापन नहीं है... बस किसी भरोसेमंद साथ का इंतजार है।'],
+      vikram:    ['पत्नी के साथ पुरानी शांति अच्छी है... बस बच्चों का भविष्य सेट हो जाए।']
     };
 
     function pickSystemVoice(pref) {
@@ -5926,39 +5926,49 @@
       if (!ttsVoices || !ttsVoices.length) ttsVoices = window.speechSynthesis.getVoices() || [];
       if (!ttsVoices.length) return null;
 
-      var wantLang = (settings.voiceLang === 'hi-IN') ? 'hi' : 'en-in';
-      var femWords = /female|woman|heera|neerja|swara|kalpana|veena|lekha|sangeeta|aditi|raveena|priya|ananya|kavya|zira|samantha|tessa|karen|aria/i;
-      var malWords = /male|man|ravi|prabhat|madhur|hemant|rishabh|dev|david|daniel|mark|alex|google uk english male/i;
+      var femWords = /female|woman|heera|neerja|swara|kalpana|veena|lekha|sangeeta|aditi|raveena|priya|ananya|kavya|hina|nidhi|pallavi|google हिन्दी|hi-in-x-hie|hi-in-x-hid/i;
+      var malWords = /male|man|ravi|prabhat|madhur|hemant|rishabh|dev|kabir|arjun|hi-in-x-hie|hi-in-x-hid/i;
 
+      // Filter strictly to Indian voices (hi-IN, en-IN, mr-IN, gu-IN, etc.) FIRST!
+      var indianVoices = ttsVoices.filter(function (vc) {
+        var ln = (vc.lang || '').toLowerCase();
+        var nm = (vc.name || '').toLowerCase();
+        return ln.indexOf('-in') !== -1 || ln.indexOf('_in') !== -1 || ln === 'hi' || /india|hindi|हिन्दी|indian/.test(nm);
+      });
+      var pool = indianVoices.length > 0 ? indianVoices : ttsVoices;
+
+      var wantHi = (settings.voiceLang !== 'en-IN');
       function scoreVoice(vc) {
         var s = 0;
         var ln = (vc.lang || '').toLowerCase();
         var nm = (vc.name || '').toLowerCase();
-        if (wantLang === 'hi') {
-          if (ln.indexOf('hi-in') !== -1) s += 120;
-          else if (ln.indexOf('hi') === 0) s += 90;
-          else if (ln.indexOf('en-in') !== -1) s += 60;
+        if (wantHi) {
+          if (ln.indexOf('hi-in') !== -1 || ln.indexOf('hi_in') !== -1) s += 200;
+          else if (ln === 'hi' || /hindi|हिन्दी/.test(nm)) s += 160;
+          else if (ln.indexOf('en-in') !== -1 || ln.indexOf('en_in') !== -1) s += 90;
+          else if (ln.indexOf('-in') !== -1) s += 60;
         } else {
-          if (ln.indexOf('en-in') !== -1) s += 120;
-          else if (ln.indexOf('hi-in') !== -1) s += 85;
-          else if (ln.indexOf('en-gb') !== -1) s += 45;
-          else if (ln.indexOf('en') === 0) s += 30;
+          if (ln.indexOf('en-in') !== -1 || ln.indexOf('en_in') !== -1) s += 200;
+          else if (ln.indexOf('hi-in') !== -1 || ln.indexOf('hi_in') !== -1) s += 140;
+          else if (ln.indexOf('-in') !== -1) s += 80;
         }
+        // Prefer Google / Microsoft Indian neural voices
+        if (/google|microsoft|natural|neural/.test(nm)) s += 20;
         if (pref === 'female') {
-          if (femWords.test(nm)) s += 40;
-          if (malWords.test(nm)) s -= 30;
+          if (femWords.test(nm)) s += 35;
+          if (/ravi|prabhat|madhur|hemant|rishabh|dev|\bmale\b/.test(nm)) s -= 25;
         } else {
-          if (malWords.test(nm)) s += 40;
-          if (femWords.test(nm)) s -= 30;
+          if (/ravi|prabhat|madhur|hemant|rishabh|dev|\bmale\b/.test(nm)) s += 35;
+          if (femWords.test(nm)) s -= 15;
         }
-        if (vc.localService) s += 5;
+        if (vc.localService) s += 8;
         return s;
       }
 
       var best = null, bestScore = -999;
-      for (var i = 0; i < ttsVoices.length; i++) {
-        var sc = scoreVoice(ttsVoices[i]);
-        if (sc > bestScore) { bestScore = sc; best = ttsVoices[i]; }
+      for (var i = 0; i < pool.length; i++) {
+        var sc = scoreVoice(pool[i]);
+        if (sc > bestScore) { bestScore = sc; best = pool[i]; }
       }
       return best;
     }
@@ -6077,9 +6087,12 @@
         var u = new SpeechSynthesisUtterance(normalizeForTTS(item.text));
         var chosen = pickSystemVoice(vis.voicePref);
         if (chosen) { u.voice = chosen; u.lang = chosen.lang; }
-        else { u.lang = settings.voiceLang === 'hi-IN' ? 'hi-IN' : 'en-IN'; }
-        u.pitch = clamp((vis.pitch || 1.0) + (item.priv ? -0.06 : 0), 0.65, 1.5);
-        u.rate = clamp((vis.rate || 0.96) + (item.priv ? -0.07 : 0), 0.72, 1.25);
+        else { u.lang = settings.voiceLang === 'en-IN' ? 'en-IN' : 'hi-IN'; }
+        // Gentle human pitch/rate variation around 1.0 so Indian Hindi TTS sounds clear & natural!
+        var basePitch = 1.0 + ((vis.pitch || 1.0) - 1.0) * 0.45;
+        var baseRate = 0.92 + ((vis.rate || 0.96) - 0.96) * 0.5;
+        u.pitch = clamp(basePitch + (item.priv ? -0.04 : 0), 0.82, 1.18);
+        u.rate = clamp(baseRate + (item.priv ? -0.06 : 0), 0.82, 1.04);
         u.volume = item.priv ? 0.68 : 0.96;
         u.onstart = function () { updateAmbientLevel(true); };
         u.onend = function () { updateAmbientLevel(false); };
@@ -6191,7 +6204,7 @@
 
       var otherName = function (id) { return (id === c1.id ? c2 : c1).name.split(' ')[0]; };
       chosen.lines.forEach(function (pair) {
-        enqueueSpeechLine(pair[0], pair[1], otherName(pair[0]) + ' se', false, pair[0] === c1.id ? c2.id : c1.id);
+        enqueueSpeechLine(pair[0], pair[1], otherName(pair[0]) + ' से', false, pair[0] === c1.id ? c2.id : c1.id);
       });
       lastPairKey = k;
       startNextSpeech(Date.now());
@@ -7914,10 +7927,10 @@
       document.getElementById('togSubs').classList.toggle('on', !!settings.showSubtitles);
       document.getElementById('togAmbient').classList.toggle('on', !!settings.ambientAudio);
       document.querySelectorAll('#voiceLangSeg button').forEach(function (b) {
-        b.classList.toggle('active', b.getAttribute('data-vlang') === (settings.voiceLang || 'en-IN'));
+        b.classList.toggle('active', b.getAttribute('data-vlang') === (settings.voiceLang || 'hi-IN'));
       });
       document.getElementById('apiKeyInput').value = settings.geminiKey || '';
-      document.getElementById('engineInfo').textContent = 'Build: v8 Real Logic + Group Plans + Live Phone · Renderer: ' + (settings.gfx === '2d' || !hasThree ? '2D Canvas Fallback' : 'Three.js WebGL (' + settings.gfx.toUpperCase() + ')') + ' · Storage OK';
+      document.getElementById('engineInfo').textContent = 'Build: v9 Natural Hindi + Indian Accent · Renderer: ' + (settings.gfx === '2d' || !hasThree ? '2D Canvas Fallback' : 'Three.js WebGL (' + settings.gfx.toUpperCase() + ')') + ' · Storage OK';
       var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
       document.getElementById('pwaStatus').textContent = isStandalone ? 'Running as installed App' : 'Browser mode · Ready to install';
     }
