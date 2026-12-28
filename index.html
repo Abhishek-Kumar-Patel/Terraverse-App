@@ -1,0 +1,3406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1118" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="TerraVerse — Live 3D Mumbai/MMR neighborhood observer simulation." />
+  <title>TerraVerse — Live Observer</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #0b1118;
+      --bg-elev: rgba(14, 21, 30, 0.88);
+      --bg-solid: #101822;
+      --bg-card: rgba(255, 255, 255, 0.045);
+      --line: rgba(154, 176, 198, 0.16);
+      --line-strong: rgba(154, 176, 198, 0.28);
+      --text: #eef3f8;
+      --muted: #8c9eb2;
+      --faint: #637487;
+      --accent: #4ecdc4;
+      --amber: #f3b562;
+      --rose: #eb6f7a;
+      --green: #4ade80;
+      --indigo: #818cf8;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.42;
+    }
+
+    input, textarea, select {
+      user-select: text;
+      font-family: inherit;
+    }
+
+    /* Fullscreen viewport */
+    #stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #0b1118;
+      touch-action: none;
+    }
+
+    #glCanvas, #map2d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    #map2d {
+      display: none;
+    }
+
+    /* Floating HTML 3D pins */
+    #pinLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 5;
+    }
+
+    .pin {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px 3px 6px;
+      border-radius: 999px;
+      background: rgba(11, 17, 24, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #edf2f7;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, opacity 0.2s ease;
+    }
+
+    .pin:active {
+      transform: translate(-50%, -100%) scale(0.95);
+    }
+
+    .pin.selected {
+      border-color: var(--accent);
+      background: rgba(14, 28, 36, 0.94);
+    }
+
+    .pin.place {
+      background: rgba(12, 18, 26, 0.56);
+      border-color: rgba(255, 255, 255, 0.09);
+      color: rgba(220, 232, 244, 0.78);
+      font-size: 10px;
+      font-weight: 500;
+      padding: 2px 6px;
+      pointer-events: none;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .dot.awake { background: var(--green); box-shadow: 0 0 6px rgba(74, 222, 128, 0.7); }
+    .dot.work  { background: var(--amber); box-shadow: 0 0 6px rgba(243, 181, 98, 0.7); }
+    .dot.sleep { background: #64748b; }
+    .dot.out   { background: var(--accent); box-shadow: 0 0 6px rgba(78, 205, 196, 0.65); }
+
+    /* Top Minimal HUD */
+    #topHud {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      left: 10px;
+      right: 10px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.32);
+    }
+
+    .hud-time {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .hud-time .clock-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-time .clock {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .live-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      background: rgba(74, 222, 128, 0.14);
+      color: #6ee7b7;
+    }
+    .live-tag::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px rgba(74, 222, 128, 0.85);
+    }
+    .live-tag.sim {
+      border-color: rgba(243, 181, 98, 0.48);
+      background: rgba(243, 181, 98, 0.14);
+      color: #f8c982;
+    }
+    .live-tag.sim::before {
+      background: #f3b562;
+      box-shadow: 0 0 6px rgba(243, 181, 98, 0.85);
+    }
+    .live-tag.paused {
+      border-color: rgba(148, 163, 184, 0.35);
+      background: rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+    }
+    .live-tag.paused::before {
+      background: #94a3b8;
+      box-shadow: none;
+    }
+
+    .hud-time .meta {
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+      padding: 0;
+    }
+
+    .icon-btn:active { transform: scale(0.94); }
+    .icon-btn.active {
+      border-color: var(--rose);
+      color: var(--rose);
+      background: rgba(48, 20, 27, 0.88);
+    }
+    .icon-btn.playing {
+      border-color: rgba(78, 205, 196, 0.45);
+      color: var(--accent);
+    }
+
+    /* Subtle status ticker */
+    #tickerBar {
+      position: fixed;
+      top: calc(56px + var(--safe-top));
+      left: 12px;
+      right: 12px;
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .ticker-chip {
+      pointer-events: auto;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 11px;
+      color: rgba(232, 240, 248, 0.84);
+      background: rgba(11, 17, 24, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      cursor: pointer;
+    }
+
+    /* Camera presets above bottom nav */
+    #camBar {
+      position: fixed;
+      bottom: calc(68px + var(--safe-bottom));
+      left: 0;
+      right: 0;
+      z-index: 18;
+      display: flex;
+      gap: 6px;
+      padding: 0 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    #camBar::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex: 0 0 auto;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(14, 21, 30, 0.78);
+      color: #d6e2ed;
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      white-space: nowrap;
+    }
+    .chip.active {
+      border-color: rgba(78, 205, 196, 0.6);
+      background: rgba(22, 46, 54, 0.9);
+      color: #e6fffd;
+    }
+    .chip:active { transform: scale(0.96); }
+
+    /* Bottom Navigation */
+    #bottomNav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(60px + var(--safe-bottom));
+      padding: 6px 8px calc(6px + var(--safe-bottom));
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      background: rgba(10, 15, 22, 0.92);
+      border-top: 1px solid var(--line);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      border-radius: 12px;
+      font-size: 10.5px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0;
+    }
+    .nav-btn .ico {
+      font-size: 16px;
+      line-height: 1;
+    }
+    .nav-btn.active {
+      color: var(--accent);
+      background: rgba(78, 205, 196, 0.09);
+    }
+
+    /* Drawer / Full Tab Panel Overlay */
+    .panel {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(60px + var(--safe-bottom));
+      top: calc(56px + var(--safe-top));
+      z-index: 30;
+      background: rgba(11, 17, 24, 0.96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--line);
+      border-radius: 18px 18px 0 0;
+      display: flex;
+      flex-direction: column;
+      transform: translateY(105%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .panel.open {
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .panel-head {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .panel-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 24px;
+      -webkit-overflow-scrolling: touch;
+      user-select: text;
+    }
+
+    /* Bottom Sheet for Citizen Detail */
+    #sheetBackdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 44;
+      background: rgba(0, 0, 0, 0.42);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    #sheetBackdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #citizenSheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-height: 82dvh;
+      z-index: 45;
+      background: #0f1721;
+      border-top: 1px solid var(--line-strong);
+      border-radius: 20px 20px 0 0;
+      display: flex;
+      flex-direction: column;
+      transform: translateY(104%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: var(--safe-bottom);
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    #citizenSheet.open {
+      transform: translateY(0);
+    }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.22);
+      margin: 9px auto 2px;
+      flex-shrink: 0;
+    }
+
+    /* Cards & Lists */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .citizen-card {
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .citizen-card:active {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: #0b1118;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .avatar .av-dot {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 2px solid #0f1721;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .badge.accent { color: var(--accent); border-color: rgba(78, 205, 196, 0.35); background: rgba(78, 205, 196, 0.08); }
+    .badge.amber { color: var(--amber); border-color: rgba(243, 181, 98, 0.35); background: rgba(243, 181, 98, 0.08); }
+    .badge.rose { color: var(--rose); border-color: rgba(235, 111, 122, 0.38); background: rgba(235, 111, 122, 0.1); }
+    .badge.green { color: var(--green); border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.08); }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .stat-label {
+      font-size: 10.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+    .bar {
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+    .bar > i {
+      display: block;
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    /* Vault Box */
+    .vault-box {
+      border: 1px solid rgba(235, 111, 122, 0.3);
+      background: rgba(235, 111, 122, 0.06);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin: 10px 0;
+    }
+    .vault-box.locked {
+      border-style: dashed;
+      border-color: var(--line);
+      background: rgba(255, 255, 255, 0.02);
+      text-align: center;
+      color: var(--muted);
+    }
+
+    /* Hinglish Chat Bubbles */
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 7px 10px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      line-height: 1.38;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.045);
+      align-self: flex-start;
+    }
+    .msg.me {
+      align-self: flex-end;
+      background: rgba(78, 205, 196, 0.14);
+      border-color: rgba(78, 205, 196, 0.3);
+    }
+    .msg.draft {
+      align-self: flex-end;
+      border-style: dashed;
+      border-color: rgba(235, 111, 122, 0.45);
+      background: rgba(235, 111, 122, 0.08);
+      color: #f3c4c8;
+      font-style: italic;
+    }
+    .msg .m-meta {
+      font-size: 9.5px;
+      color: var(--muted);
+      margin-top: 3px;
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #081217;
+    }
+    .btn.danger {
+      border-color: rgba(235, 111, 122, 0.45);
+      color: var(--rose);
+      background: rgba(235, 111, 122, 0.08);
+    }
+    .btn.sm {
+      min-height: 30px;
+      padding: 0 10px;
+      font-size: 11.5px;
+      border-radius: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: rgba(0, 0, 0, 0.28);
+      color: var(--text);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .field-input:focus {
+      border-color: var(--accent);
+    }
+
+    .log-item {
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 12.5px;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-time {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sec-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 14px 0 8px;
+    }
+
+    .city-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .kpi .k-lbl { font-size: 10.5px; color: var(--muted); }
+    .kpi .k-val { font-size: 16px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .kpi .k-sub { font-size: 10.5px; color: var(--faint); margin-top: 2px; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(108px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(10px);
+      z-index: 80;
+      background: rgba(16, 24, 34, 0.96);
+      border: 1px solid var(--line-strong);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 90vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .seg.s5 { grid-template-columns: repeat(5, 1fr); }
+    .seg button {
+      min-height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: rgba(78, 205, 196, 0.14);
+      border-color: rgba(78, 205, 196, 0.55);
+      color: #e6fffd;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .switch-row:last-child { border-bottom: none; }
+
+    .toggle {
+      width: 44px;
+      height: 26px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid var(--line);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.18s ease;
+    }
+    .toggle::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.18s ease;
+    }
+    .toggle.on {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .toggle.on::after {
+      transform: translateX(18px);
+      background: #081217;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D / 2D Stage -->
+  <div id="stage">
+    <canvas id="glCanvas"></canvas>
+    <canvas id="map2d"></canvas>
+  </div>
+
+  <!-- Sharp HTML Floating Pins -->
+  <div id="pinLayer"></div>
+
+  <!-- Top Minimal HUD -->
+  <div id="topHud">
+    <div class="hud-pill" id="clockPill" title="Tap for speed & time jumps">
+      <div class="hud-time">
+        <div class="clock-row">
+          <span class="clock" id="hudClock">--:-- --</span>
+          <span class="live-tag" id="liveTag">LIVE</span>
+        </div>
+        <span class="meta" id="hudMeta">Syncing live IST clock…</span>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button class="icon-btn playing" id="playBtn" title="Play / Pause">⏸</button>
+      <button class="icon-btn" id="vaultBtn" title="Private Vault">🔒</button>
+      <button class="icon-btn" id="pinToggleBtn" title="Show/Hide Pins">📍</button>
+    </div>
+  </div>
+
+  <!-- Live subtle pulse line -->
+  <div id="tickerBar">
+    <div class="ticker-chip" id="tickerChip">Observer mode live · tap any pin or building</div>
+  </div>
+
+  <!-- Camera presets -->
+  <div id="camBar">
+    <button class="chip active" data-cam="overview">Overview</button>
+    <button class="chip" data-cam="kiran">Kiran Soc</button>
+    <button class="chip" data-cam="tapri">Tapri</button>
+    <button class="chip" data-cam="market">Market</button>
+    <button class="chip" data-cam="ridge">Ridge Tower</button>
+    <button class="chip" data-cam="promenade">Promenade</button>
+  </div>
+
+  <!-- People Panel -->
+  <section class="panel" id="panelPeople">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">Residents (12 Core)</h2>
+        <div class="panel-sub" id="peopleSub">Mumbai / MMR · Observer Mode</div>
+      </div>
+      <div class="btn-row" id="peopleFilters">
+        <button class="chip active" data-filter="all">All</button>
+        <button class="chip" data-filter="awake">Awake</button>
+      </div>
+    </div>
+    <div class="panel-body" id="peopleList"></div>
+  </section>
+
+  <!-- Logs Panel -->
+  <section class="panel" id="panelLogs">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">Live Feed & Time</h2>
+        <div class="panel-sub" id="logsSub">Autonomous real-time progression</div>
+      </div>
+      <button class="btn sm" id="jumpToggleBtn">Vault: OFF</button>
+    </div>
+    <div class="panel-body">
+      <div class="card">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:7px;font-weight:600;">CLOCK SPEED</div>
+        <div class="seg s5" id="speedSeg">
+          <button data-spd="0">Pause</button>
+          <button data-spd="1">1x</button>
+          <button data-spd="15">15x</button>
+          <button data-spd="60">60x</button>
+          <button data-spd="360">360x</button>
+        </div>
+        <div id="clockModeHint" style="font-size:11px;color:var(--accent);margin-top:8px;">Synced to live phone clock (IST)</div>
+        <div style="font-size:11px;color:var(--muted);margin:11px 0 7px;font-weight:600;">QUICK TIME JUMP</div>
+        <div class="btn-row">
+          <button class="btn primary sm" id="liveNowBtn">● Live Now</button>
+          <button class="btn sm" data-jump="15">+15m</button>
+          <button class="btn sm" data-jump="60">+1h</button>
+          <button class="btn sm" data-jump="to:8:30">8:30 AM</button>
+          <button class="btn sm" data-jump="to:18:30">6:30 PM</button>
+          <button class="btn sm" data-jump="to:23:00">11:00 PM</button>
+        </div>
+      </div>
+      <div class="sec-title">Recent World Logs</div>
+      <div class="card" style="padding:2px 10px;" id="logsList"></div>
+    </div>
+  </section>
+
+  <!-- City Telemetry Panel -->
+  <section class="panel" id="panelCity">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">City Pulse (~28,450)</h2>
+        <div class="panel-sub">Thane / Mumbai MMR · Unfiltered background cycle</div>
+      </div>
+    </div>
+    <div class="panel-body" id="cityBody"></div>
+  </section>
+
+  <!-- More / Settings Panel -->
+  <section class="panel" id="panelMore">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">Settings & Backup</h2>
+        <div class="panel-sub" id="pwaStatus">PWA ready · Local offline storage</div>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="card" id="installCard" style="display:none;">
+        <div class="card-row">
+          <div>
+            <div style="font-weight:700;">Install TerraVerse App</div>
+            <div style="font-size:11.5px;color:var(--muted);">Full-screen home screen icon (no browser bar)</div>
+          </div>
+          <button class="btn primary sm" id="installBtn">Install</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:7px;font-weight:600;">GRAPHICS & BATTERY</div>
+        <div class="seg" id="gfxSeg">
+          <button data-gfx="high">High 3D</button>
+          <button data-gfx="low">Low 3D</button>
+          <button data-gfx="2d">2D Map</button>
+        </div>
+        <div style="font-size:11px;color:var(--faint);margin-top:8px;">
+          Low 3D caps frame rate & reduces shadows for battery. 2D Map works even completely offline without WebGL.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="switch-row">
+          <div>
+            <div style="font-weight:600;font-size:13px;">Sync to Real Phone Clock</div>
+            <div style="font-size:11px;color:var(--muted);">App hamesha phone ke live IST time ke saath chale</div>
+          </div>
+          <div class="toggle" id="togLiveClock"></div>
+        </div>
+        <div class="switch-row">
+          <div>
+            <div style="font-weight:600;font-size:13px;">Real-time Catch-up</div>
+            <div style="font-size:11px;color:var(--muted);">App band rehne par beech ke events (up to 14 din) auto simulate hon</div>
+          </div>
+          <div class="toggle" id="togCatchup"></div>
+        </div>
+        <div class="switch-row">
+          <div>
+            <div style="font-weight:600;font-size:13px;">Private Vault Default</div>
+            <div style="font-size:11px;color:var(--muted);">Band darwaze ke thoughts aur deleted drafts dikhao</div>
+          </div>
+          <div class="toggle" id="togVault"></div>
+        </div>
+        <div class="switch-row">
+          <div>
+            <div style="font-weight:600;font-size:13px;">Show Floating Pins</div>
+            <div style="font-size:11px;color:var(--muted);">3D view par naam aur status dots</div>
+          </div>
+          <div class="toggle" id="togPins"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">Optional AI Fresh Chat Key</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">
+          Default 100% offline rule-based hai. Agar kabhi fresh live Hinglish chat chahiye ho toh apni Gemini API key yahan daal sakta hai (sirf tere phone ke storage mein rehti hai).
+        </div>
+        <input class="field-input" id="apiKeyInput" type="password" placeholder="Optional: AIza... (leave empty for offline)" autocomplete="off" />
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="btn sm" id="saveKeyBtn">Save Key</button>
+          <button class="btn sm danger" id="clearKeyBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">Backup & Data</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">
+          Data tere phone ke browser storage mein save hota hai. Browser cache clear karne se pehle backup download kar lena.
+        </div>
+        <div class="btn-row">
+          <button class="btn primary sm" id="exportBtn">Export Backup (.json)</button>
+          <button class="btn sm" id="importBtn">Import Backup</button>
+          <button class="btn danger sm" id="resetBtn">Reset World</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json,.json" style="display:none;" />
+      </div>
+
+      <div class="card" style="font-size:11.5px;color:var(--muted);">
+        <div style="font-weight:600;color:var(--text);margin-bottom:3px;">Install hint (Android Chrome)</div>
+        Chrome ke upar right 3 dots menu → <strong>Install app</strong> ya <strong>Add to Home screen</strong>.
+        <div id="engineInfo" style="margin-top:6px;color:var(--faint);"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Citizen Detail Bottom Sheet -->
+  <div id="sheetBackdrop"></div>
+  <aside id="citizenSheet">
+    <div class="sheet-handle"></div>
+    <div class="panel-head" style="padding-top:6px;">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <div class="avatar" id="shAvatar">V</div>
+        <div style="min-width:0;">
+          <h3 class="panel-title" id="shName" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Vanya Nair</h3>
+          <div class="panel-sub" id="shLoc">Block A, Flat 201 · Kiran Soc</div>
+        </div>
+      </div>
+      <button class="icon-btn" id="shCloseBtn" style="width:34px;height:34px;">✕</button>
+    </div>
+    <div class="panel-body" id="shBody"></div>
+  </aside>
+
+  <!-- Bottom Tab Navigation -->
+  <nav id="bottomNav">
+    <button class="nav-btn active" data-tab="world"><span class="ico">🌐</span><span>World</span></button>
+    <button class="nav-btn" data-tab="people"><span class="ico">👥</span><span>People</span></button>
+    <button class="nav-btn" data-tab="logs"><span class="ico">🕒</span><span>Logs</span></button>
+    <button class="nav-btn" data-tab="city"><span class="ico">🏙</span><span>City</span></button>
+    <button class="nav-btn" data-tab="more"><span class="ico">⚙</span><span>More</span></button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    // -----------------------------
+    // Constants & Initial Continuity
+    // -----------------------------
+    var STORAGE_KEY = 'terraverse_pwa_state_v1';
+    var SETTINGS_KEY = 'terraverse_pwa_settings_v1';
+    // Monday, 28 Dec 2026, 01:45 AM IST (UTC+5:30 => 27 Dec 2026, 20:15 UTC)
+    var START_EPOCH = Date.UTC(2026, 11, 27, 20, 15, 0);
+    var IST_OFFSET_MS = 5.5 * 3600 * 1000;
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function istDate(ms) {
+      return new Date(ms + IST_OFFSET_MS);
+    }
+
+    function fmtClock(ms) {
+      var d = istDate(ms);
+      var h = d.getUTCHours();
+      var m = d.getUTCMinutes();
+      var ap = h >= 12 ? 'PM' : 'AM';
+      h = h % 12; if (h === 0) h = 12;
+      return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+    }
+
+    function fmtDayShort(ms) {
+      var d = istDate(ms);
+      var days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      var mons = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return days[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + mons[d.getUTCMonth()];
+    }
+
+    function getISTParts(ms) {
+      var d = istDate(ms);
+      return {
+        hour: d.getUTCHours(),
+        min: d.getUTCMinutes(),
+        day: d.getUTCDay(),
+        date: d.getUTCDate(),
+        frac: d.getUTCHours() + d.getUTCMinutes() / 60
+      };
+    }
+
+    function clamp(v, lo, hi) {
+      return Math.max(lo, Math.min(hi, v));
+    }
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function showToast(msg) {
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
+    }
+
+    // -----------------------------
+    // Default Settings & State
+    // -----------------------------
+    function defaultSettings() {
+      return {
+        gfx: 'high',       // 'high' | 'low' | '2d'
+        liveClockSync: true,
+        catchUp: true,
+        vaultOpen: false,
+        showPins: true,
+        geminiKey: ''
+      };
+    }
+
+    function loadSettings() {
+      try {
+        var raw = localStorage.getItem(SETTINGS_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          var merged = Object.assign(defaultSettings(), parsed);
+          if (typeof parsed.liveClockSync === 'undefined') merged.liveClockSync = true;
+          return merged;
+        }
+      } catch (e) {}
+      return defaultSettings();
+    }
+
+    function saveSettings() {
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+    }
+
+    var INITIAL_CITIZENS = [
+      {
+        id: 'vanya', name: 'Vanya Nair', age: 24, role: 'Freelance Designer',
+        home: 'Block A, Flat 201', soc: 'Kiran Soc', color: '#e5989b',
+        pos: [-19, 4.6, -10], win: { bldg: 'kiranA', floor: 1, slot: 0 },
+        state: 'sleep', activity: 'So rahi hai (8:30 AM alarm set)',
+        energy: 54, mood: 58, stress: 52, cash: 14500, pending: '₹12k client + ₹1.5k Meera + Priya adv',
+        wardrobe: 'Chill · Oversized grey tee, messy claw-clip',
+        relationship: 'Single', intimacy: 'Dry spell (months)',
+        sleepWindow: [1.35, 8.5], workPlace: 'Home desk / Bandra client',
+        publicNote: 'Work notifications 9:30 AM tak mute kar diye. Saturday tapri pe Kabir se halki baat hui thi.',
+        privateVault: 'Purane connection ka voice-note folder delete nahi kiya — raat 2 sec sun ke band kar diya. Decide kiya hai poora week plain routine mein nahi niklegi; ek shaam dhang se taiyaar hokar nikalna hai. Kabir pe confused hai — sirf comfort tha ya halka interest.',
+        partner: 'Kabir',
+        chats: [
+          { from: 'other', name: 'Kabir', text: 'thanks for coming out btw. thoda better laga', time: '26 Dec 9:08 PM' },
+          { from: 'me', text: 'same, acchi chai thi. soja ab time se', time: '26 Dec 9:14 PM' },
+          { from: 'me', text: 'monday ka darr start hua ya sirf mujhe lag raha hai?', time: '01:09 AM' },
+          { from: 'other', name: 'Kabir', text: 'mujhe toh saturday shaam se hi lag raha hai. neend nahi aa rahi kya?', time: '01:11 AM' }
+        ],
+        drafts: [
+          { text: 'kabir ko lockscreen pe padh liya, blue tick nahi diya. subah dekhenge', time: '01:12 AM' }
+        ]
+      },
+      {
+        id: 'kabir', name: 'Kabir', age: 26, role: 'Corporate Analyst',
+        home: 'Block A, Flat 304', soc: 'Kiran Soc', color: '#7ea8be',
+        pos: [-19, 7.6, -14], win: { bldg: 'kiranA', floor: 2, slot: 1 },
+        state: 'sleep', activity: 'Halki neend mein (phone side rakh diya)',
+        energy: 36, mood: 45, stress: 68, cash: 42000, pending: 'Salary safe · credit card auto-debit due',
+        wardrobe: 'Chill · Faded tee & track pants',
+        relationship: 'Single', intimacy: 'Dry spell (months)',
+        sleepWindow: [1.5, 8.75], workPlace: 'Lower Parel / WFH',
+        publicNote: 'Sorted lagta hai sabko. Late-night kaam aur Saturday chai ke baad thoda quiet hai.',
+        privateVault: 'Band darwaze ke peeche anxiety aur emptiness. 12:48 AM pe Vanya ko message type karke backspace maar diya. Pichle saal ke ek aadhe-adhure romantic connection ki kasak abhi tak gayi nahi. Libido aur sleep dono burnout se gira hua hai.',
+        partner: 'Vanya',
+        chats: [
+          { from: 'other', name: 'Vanya', text: 'monday ka darr start hua ya sirf mujhe lag raha hai?', time: '01:09 AM' },
+          { from: 'me', text: 'mujhe toh saturday shaam se hi lag raha hai. neend nahi aa rahi kya?', time: '01:11 AM' }
+        ],
+        drafts: [
+          { text: 'abhi tak jaag rahi ho?', time: '12:48 AM' }
+        ]
+      },
+      {
+        id: 'rohan', name: 'Rohan', age: 25, role: 'Night Ops Engineer',
+        home: 'Server Room (Night Shift)', soc: 'Ridge Tower', color: '#4ecdc4',
+        pos: [46, 11.5, -8], win: { bldg: 'ridge', floor: 4, slot: 0 },
+        state: 'work', activity: 'Ridge Tower console watch (call just ended)',
+        energy: 44, mood: 61, stress: 49, cash: 28500, pending: 'Night shift allowance on 1st Jan',
+        wardrobe: 'Normal · Hoodie, jeans, earphones',
+        relationship: 'Unnamed Situationship', intimacy: 'Active (long-distance texts/calls; last met ~3 wks ago)',
+        sleepWindow: [9.0, 16.5], workPlace: 'Ridge Tower',
+        publicNote: 'Night duty steady chal rahi hai. Server metrics normal hain.',
+        privateVault: 'Nisha ke saath bina naam ka on-off loop. Hoodie uski almirah mein chhodi hai. Physical tension dono taraf live hai par uski "kal gayab mat hona" line halka chubhi — expectations badh rahi hain aur shaadi ka topic ghar walon se isliye taalta hai kyunki khud confused hai.',
+        partner: 'Nisha.',
+        chats: [
+          { from: 'other', name: 'Nisha.', text: 'duty pe hai? mujhe neend nahi aa rahi', time: '12:55 AM' },
+          { from: 'me', text: 'haan tower pe hi hu. phir der se coffee pi li kya?', time: '12:56 AM' },
+          { from: 'other', name: 'Nisha.', text: 'last time jo teri hoodie reh gayi thi woh almirah mein hai na', time: '12:58 AM' },
+          { from: 'other', name: 'Nisha.', text: 'kal subah phir gayab mat ho jana sone ke bahane', time: '01:04 AM' },
+          { from: 'me', text: 'audio call ended · 23 min (01:09–01:32 AM)', time: '01:32 AM' }
+        ],
+        drafts: [
+          { text: 'next weekend roster swap kar raha hu pakka nahi par dekhta hu', time: '01:35 AM' }
+        ]
+      },
+      {
+        id: 'diya', name: 'Diya', age: 23, role: 'Content / Junior Exec',
+        home: 'Block C, Flat 102', soc: 'Kiran Soc', color: '#f3a683',
+        pos: [-19, 2.2, 1], win: { bldg: 'kiranC', floor: 0, slot: 0 },
+        state: 'sleep', activity: 'Aankh lag gayi (phone pillow ke neeche)',
+        energy: 39, mood: 34, stress: 72, cash: 6200, pending: 'Month-end tight budget',
+        wardrobe: 'Chill · Loose cotton pyjama set',
+        relationship: 'Messy / Shaky (Kunal)', intimacy: 'Active (hot-cold, fight-makeup cycle)',
+        sleepWindow: [1.5, 8.2], workPlace: 'Andheri East office',
+        publicNote: 'Social pe chill dikhti hai; aajkal mood thoda off chal raha hai.',
+        privateVault: 'Kunal 12:40 AM pe online tha par 11:20 PM ka reply nahi diya. Angry sarcastic rant type karke delete kiya, phir sirf thanda "gn" bheja. Chhota darr hai ki zyada boli toh wo "overthinking mat kar" bolke door ho jayega.',
+        partner: 'Kunal',
+        chats: [
+          { from: 'me', text: 'pahunch gaye ghar?', time: '10:48 PM' },
+          { from: 'other', name: 'Kunal', text: 'haan doston ke saath dinner thoda lamba khich gaya', time: '11:02 PM' },
+          { from: 'me', text: 'thoda dimag bhi off chal raha hai aajkal, bass milne ka man tha', time: '11:20 PM' },
+          { from: 'me', text: 'gn', time: '01:06 AM' }
+        ],
+        drafts: [
+          { text: 'wow 12:40 pe online aane ka time tha par 2 line ka reply karne ka nahi? rehne do kal mat milna.', time: '01:03 AM' }
+        ]
+      },
+      {
+        id: 'meera', name: 'Meera', age: 29, role: 'Tailor Boutique Owner',
+        home: 'Market Lane / Flat nearby', soc: 'Market Lane', color: '#c9858a',
+        pos: [19.5, 2.0, 2], win: { bldg: 'meeraShop', floor: 0, slot: 0 },
+        state: 'sleep', activity: 'So rahi hai (shop shutter closed)',
+        energy: 63, mood: 66, stress: 58, cash: 9400, pending: 'Owes Vanya ₹1,500 + Neha hisaab',
+        wardrobe: 'Classic · Simple cotton nightie / daytime kurti',
+        relationship: 'Married', intimacy: 'Back on track (25 Dec patch-up; contraception on)',
+        sleepWindow: [23.8, 7.2], workPlace: 'Meera Tailor Boutique',
+        publicNote: 'Boutique 10 AM khulti hai; year-end stitching orders chal rahe hain.',
+        privateVault: '24 Dec ko shop ke paise par partner se bada jhagda hua tha, 25 Dec raat dono toot kar sach bole aur intimacy wapas normal ho gayi. Mohalle ko nahi pata ki financial pressure ki wajah se baccha plan karna hold par hai.',
+        partner: 'Husband',
+        chats: [
+          { from: 'other', name: 'Vanya', text: 'di free ho toh bacha 1500 dekh lena week mein', time: '26 Dec 2:10 PM' },
+          { from: 'me', text: 'haan pakka monday-tuesday tak kar deti hu', time: '26 Dec 2:45 PM' }
+        ],
+        drafts: []
+      },
+      {
+        id: 'priya', name: 'Priya', age: 27, role: 'D2C Founder',
+        home: 'Block D, Flat 302', soc: 'Kiran Soc', color: '#d4a5a5',
+        pos: [-5, 7.6, -1], win: { bldg: 'kiranD', floor: 2, slot: 1 },
+        state: 'sleep', activity: 'Cartons wale room mein thak kar soyi',
+        energy: 48, mood: 52, stress: 66, cash: 54000, pending: 'Inventory bill + Vanya remaining advance',
+        wardrobe: 'Chill · Oversized hoodie & shorts',
+        relationship: 'Single', intimacy: 'Dry spell (~6–8 months)',
+        sleepWindow: [0.4, 8.0], workPlace: 'Home studio / Warehouse',
+        publicNote: 'Confident founder vibe; year-end dispatch peak chal raha hai.',
+        privateVault: 'Sunday Vanya ka bacha advance taal kar "subah dekhungi" bol diya. Secretly competitor founders ko dekh kar comparison aur self-doubt hota hai. "Focus sirf kaam" bolti hai par akele raat mein warmth ki kami chubhti hai.',
+        partner: 'Vanya',
+        chats: [
+          { from: 'other', name: 'Vanya', text: 'advance confirm hua kya dispatch shoots ka?', time: '27 Dec 6:20 PM' },
+          { from: 'me', text: 'subah dekhungi pakka, aaj packing mein atki hu', time: '27 Dec 7:05 PM' }
+        ],
+        drafts: []
+      },
+      {
+        id: 'siddharth', name: 'Siddharth', age: 26, role: 'Marketing / Trek Lead',
+        home: 'Om Soc., Flat 301', soc: 'Om Soc', color: '#f3b562',
+        pos: [20, 7.6, -22], win: { bldg: 'omSoc', floor: 2, slot: 0 },
+        state: 'sleep', activity: 'So gaya (double-tick dekh kar phone rakha)',
+        energy: 52, mood: 50, stress: 38, cash: 19800, pending: 'NYE trek deposit pending from 2 guys',
+        wardrobe: 'Normal · Graphic tee, cargos',
+        relationship: 'Casual / Flings', intimacy: 'Active (short flings; cold shoulder recently)',
+        sleepWindow: [1.3, 8.8], workPlace: 'Hybrid / Events',
+        publicNote: 'Sunday terrace gathering se lauta; NYE bonfire plan ban raha hai.',
+        privateVault: 'Purani trek acquaintance ko bonfire hint bheja tha — abhi tak reply nahi aaya, halka ego dent hua. Andar se guarded hai: darr rehta hai log sirf "masti wala dost" samajhte hain, serious partner nahi.',
+        partner: 'Trek fling',
+        chats: [
+          { from: 'me', text: 'nye bonfire kar rahe hain kya? tu bhi aa ja na', time: '01:02 AM' }
+        ],
+        drafts: [
+          { text: 'koi nahi seen hi rehne de', time: '01:15 AM' }
+        ]
+      },
+      {
+        id: 'arjun', name: 'Arjun', age: 25, role: 'Electronics & Bike Repair',
+        home: 'Market Lane (Repair Bay)', soc: 'Market Lane', color: '#94a3b8',
+        pos: [34.5, 2.0, 2], win: { bldg: 'arjunShop', floor: 0, slot: 0 },
+        state: 'sleep', activity: 'Kapde bina badle seedha bed pe gir gaya',
+        energy: 33, mood: 44, stress: 71, cash: 16200, pending: 'Hidden side-account: ₹38k saved',
+        wardrobe: 'Normal · Greased dark tee, jeans',
+        relationship: 'Single', intimacy: 'Paused (stress & cash crunch)',
+        sleepWindow: [1.25, 8.0], workPlace: 'Arjun Repair Bay',
+        publicNote: 'Repair desk samet chuka hai; subah 9:30 baje bay khulega.',
+        privateVault: 'Family se chhupa kar repair kamai ka kuch hissa side account mein jama kar raha hai. Window edge pe chhup kar cigarette pi. January mein apni alag shop ke deposit ka risk uthaye ya nahi — yahi tension sar pe hai.',
+        partner: '—',
+        chats: [
+          { from: 'other', name: 'Bhai', text: 'subah light board ka wire check kar lena', time: '27 Dec 10:12 PM' }
+        ],
+        drafts: []
+      },
+      {
+        id: 'neha', name: 'Neha', age: 26, role: 'Home Baker',
+        home: 'Block B, Flat 203', soc: 'Kiran Soc', color: '#e2a898',
+        pos: [-5, 4.6, -13], win: { bldg: 'kiranB', floor: 1, slot: 0 },
+        state: 'sleep', activity: 'Gehri neend (kitchen dark)',
+        energy: 68, mood: 54, stress: 51, cash: 11200, pending: 'Meera pending hisaab + 2 cake orders',
+        wardrobe: 'Chill · Cotton kurti-pyjama',
+        relationship: 'Single (joint family)', intimacy: 'Dry spell (no private space)',
+        sleepWindow: [23.3, 6.8], workPlace: 'Home Kitchen',
+        publicNote: 'Subah 7 baje oven warm-up; NYE brownies ka prep hai.',
+        privateVault: 'Akele mein halki bitterness — sab uske haath ka khate hain par uski personal life, rest aur desires hamesha agle order ke peeche chhoot jaate hain.',
+        partner: '—',
+        chats: [
+          { from: 'other', name: 'Client', text: '31st shaam tak half kg dark chocoholic ho jayega?', time: '27 Dec 8:40 PM' },
+          { from: 'me', text: 'haan ji confirm, advance bhej dena', time: '27 Dec 8:55 PM' }
+        ],
+        drafts: []
+      },
+      {
+        id: 'aarav', name: 'Aarav', age: 28, role: 'Senior Analyst',
+        home: 'Vikas Soc., Flat 202', soc: 'Vikas Soc', color: '#8ea8c3',
+        pos: [34, 4.6, -22], win: { bldg: 'vikasSoc', floor: 1, slot: 1 },
+        state: 'sleep', activity: 'Office-dread wali tootne wali neend',
+        energy: 42, mood: 43, stress: 69, cash: 68000, pending: 'EMI paid · appraisal anxiety',
+        wardrobe: 'Chill · Plain vest/tee & shorts',
+        relationship: 'Single', intimacy: 'Dry spell (burnout)',
+        sleepWindow: [0.2, 7.6], workPlace: 'Thane/Powai corporate',
+        publicNote: 'Weekends pe kam hi bahar nikalta hai.',
+        privateVault: 'Office politics aur ghar ki zimmedariyon ke beech apni khud ki icchaayein (solo trip, job switch, silent space) daba kar chal raha hai.',
+        partner: '—',
+        chats: [
+          { from: 'other', name: 'Manager', text: 'tomorrow 9:45 quick sync on Q4 tracker', time: '27 Dec 9:18 PM' }
+        ],
+        drafts: []
+      },
+      {
+        id: 'ananya', name: 'Ananya', age: 24, role: 'Junior Architect',
+        home: 'Block B, Flat 402', soc: 'Kiran Soc', color: '#b8b8d1',
+        pos: [-5, 10.6, -13], win: { bldg: 'kiranB', floor: 3, slot: 1 },
+        state: 'sleep', activity: 'Shaanti se so rahi hai',
+        energy: 72, mood: 62, stress: 34, cash: 22000, pending: 'Normal month',
+        wardrobe: 'Chill · Cotton shirt & lounge pants',
+        relationship: 'Single', intimacy: 'Dry spell (waiting for steady safe connection)',
+        sleepWindow: [23.6, 7.5], workPlace: 'Fort/Kala Ghoda studio',
+        publicNote: 'Quiet aur self-contained; balcony mein plants rakhe hain.',
+        privateVault: 'Chup rehne ka matlab loneliness nahi hai aisa nahi — drawer mein kuch personal sketches aur diary entries hain jo shayad hi kisi ne dekhi hon.',
+        partner: '—',
+        chats: [],
+        drafts: []
+      },
+      {
+        id: 'vikram', name: 'Vikram', age: 47, role: 'General Store Owner',
+        home: 'Market Lane (Store & home)', soc: 'Market Lane', color: '#a3b18a',
+        pos: [24.5, 2.0, 2], win: { bldg: 'vikramShop', floor: 0, slot: 0 },
+        state: 'sleep', activity: 'Shaant neend (store band)',
+        energy: 74, mood: 68, stress: 35, cash: 36500, pending: 'Wholesale stock truck Tuesday',
+        wardrobe: 'Classic · Cotton kurta-pyjama',
+        relationship: 'Married (long-term)', intimacy: 'Comfortable steady (mostly weekend nights)',
+        sleepWindow: [23.0, 6.4], workPlace: 'Vikram General Store',
+        publicNote: 'Subah 7:30 baje shutter khulta hai; milk & bread crates early aate hain.',
+        privateVault: 'Biwi ke saath purane saalon ki quiet companionship, chhoti purani nok-jhok, bacchon ke future ki chinta aur jawani ke chhoote sapnon ki halki yaad.',
+        partner: 'Wife',
+        chats: [
+          { from: 'other', name: 'Dairy Vendor', text: 'kal subah 6:15 crate utar jayega', time: '27 Dec 9:40 PM' }
+        ],
+        drafts: []
+      }
+    ];
+
+    var INITIAL_LOGS = [
+      { ms: START_EPOCH, tag: 'quiet', text: '1:45 AM · area poora shant hai. sirf ridge tower par rohan jaaga hai.', priv: false },
+      { ms: START_EPOCH - 13 * 60000, tag: 'call', text: 'rohan aur nisha ki audio call khatam hui (~23 min). dono ab off.', priv: true },
+      { ms: START_EPOCH - 32 * 60000, tag: 'chat', text: 'kabir ne WhatsApp band kiya par neend abhi toot rahi hai.', priv: true },
+      { ms: START_EPOCH - 33 * 60000, tag: 'chat', text: 'vanya ne lockscreen par kabir ka reply padha, blue tick nahi diya. 8:30 AM alarm set.', priv: true },
+      { ms: START_EPOCH - 34 * 60000, tag: 'chat', text: 'kabir → vanya: "mujhe toh saturday shaam se hi lag raha hai. neend nahi aa rahi kya?"', priv: false },
+      { ms: START_EPOCH - 36 * 60000, tag: 'chat', text: 'vanya → kabir: "monday ka darr start hua ya sirf mujhe lag raha hai?"', priv: false },
+      { ms: START_EPOCH - 39 * 60000, tag: 'chat', text: 'diya ne lamba rant delete karke kunal ko sirf "gn" bhej diya.', priv: true },
+      { ms: START_EPOCH - 42 * 60000, tag: 'city', text: '24x7 medicals par ek young guy chupchaap contraception le kar gaya; ek buzurg ne inhaler liya.', priv: false }
+    ];
+
+    var upgradedFromV1 = false;
+
+    function createFreshState() {
+      var now = Date.now();
+      var startAt = settings.liveClockSync ? now : START_EPOCH;
+      return {
+        version: 2,
+        simMs: startAt,
+        speed: 1,
+        manualTime: false,
+        lastRealMs: now,
+        lastHourBucket: Math.floor(startAt / 1800000),
+        citizens: JSON.parse(JSON.stringify(INITIAL_CITIZENS)),
+        logs: JSON.parse(JSON.stringify(INITIAL_LOGS)),
+        city: {
+          population: 28450,
+          gridPct: 98,
+          tempC: 19,
+          humidity: 64,
+          birthsToday: 1,
+          pharmacyNightSales: 7,
+          strayBark: 'Calm',
+          netLoad: 22
+        }
+      };
+    }
+
+    var settings = loadSettings();
+    var state = loadState();
+    var isFreshBoot = false;
+    try { isFreshBoot = !localStorage.getItem(STORAGE_KEY); } catch (e) { isFreshBoot = true; }
+
+    function loadState() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          var s = JSON.parse(raw);
+          if (s && s.citizens && s.citizens.length === 12 && typeof s.simMs === 'number') {
+            if ((s.version || 1) < 2) {
+              upgradedFromV1 = true;
+              s.version = 2;
+              s.manualTime = false;
+            }
+            if (typeof s.manualTime === 'undefined') s.manualTime = false;
+            return s;
+          }
+        }
+      } catch (e) {}
+      return createFreshState();
+    }
+
+    function saveState() {
+      try {
+        state.lastRealMs = Date.now();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // -----------------------------
+    // Authentic Messy Autonomous Engine
+    // -----------------------------
+    function pushLog(text, tag, priv) {
+      state.logs.unshift({ ms: state.simMs, tag: tag || 'life', text: text, priv: !!priv });
+      if (state.logs.length > 90) state.logs.length = 90;
+    }
+
+    function pushChat(citizen, from, otherName, text, isDraft) {
+      var t = fmtClock(state.simMs);
+      if (isDraft) {
+        citizen.drafts.push({ text: text, time: t });
+        if (citizen.drafts.length > 6) citizen.drafts.shift();
+      } else {
+        citizen.chats.push({ from: from, name: otherName || citizen.partner || 'Contact', text: text, time: t });
+        if (citizen.chats.length > 14) citizen.chats.shift();
+      }
+    }
+
+    function updateCityTelemetry(p) {
+      // Mumbai/MMR realistic late-Dec coastal curve: 19°C at 5 AM -> 29°C at 2:30 PM -> 22°C at 10 PM
+      var t = 24 - 5 * Math.cos(((p.frac - 14.5) / 24) * Math.PI * 2);
+      state.city.tempC = Math.round(t);
+      state.city.humidity = Math.round(58 + 14 * Math.cos(((p.frac - 5) / 24) * Math.PI * 2));
+      var load;
+      if (p.hour >= 1 && p.hour < 6) load = 18 + Math.round(Math.random() * 10);
+      else if (p.hour >= 19 && p.hour < 24) load = 74 + Math.round(Math.random() * 18);
+      else load = 45 + Math.round(Math.random() * 22);
+      state.city.netLoad = load;
+      state.city.gridPct = (p.hour >= 13 && p.hour < 16 && Math.random() < 0.08) ? 94 : 98 + (Math.random() < 0.4 ? 1 : 0);
+      state.city.strayBark = (p.hour >= 2 && p.hour <= 4 && Math.random() < 0.28) ? '2–3 stray dogs barking near tapri' : (p.hour >= 6 && p.hour <= 20 ? 'Warm corner naps' : 'Quiet');
+    }
+
+    function isInWindow(frac, startH, endH) {
+      if (startH < endH) return frac >= startH && frac < endH;
+      return frac >= startH || frac < endH;
+    }
+
+    function pickWardrobe(c, p) {
+      var weekend = (p.day === 5 || p.day === 6 || p.day === 0);
+      var eve = p.frac >= 18.5 && p.frac < 23.5;
+      if (c.state === 'sleep' || p.frac < 7.5 || p.frac >= 23) {
+        if (c.id === 'vanya') return pick(['Chill · Oversized grey tee, messy claw-clip', 'Chill · Cotton shorts & faded tank, bare face', 'Chill · Loose tee, zero bindi']);
+        if (c.id === 'vikram') return 'Classic · Cotton kurta-pyjama';
+        return 'Chill · Home lounge clothes';
+      }
+      if (c.id === 'vanya') {
+        if (weekend && eve && Math.random() < 0.55) return pick(['Weekend/Bold · Black square-neck midi dress', 'Weekend/Bold · Maroon satin slip, kajal', 'Weekend/Bold · Off-shoulder cream top & trousers', 'Weekend/Bold · Sheer black saree, maroon blouse']);
+        if (p.day === 0 && Math.random() < 0.3) return pick(['Classic · Dusty rose cotton saree', 'Classic · Rust shirt-kurti, tiny bindi']);
+        return pick(['Normal · Fitted ivory tee, straight jeans, tote', 'Normal · Striped shirt, jeans, sneakers', 'Chill · Loose tee at home desk']);
+      }
+      if (c.id === 'meera') return eve || c.state === 'work' ? 'Classic · Everyday cotton kurti' : 'Chill · Home wear';
+      if (c.id === 'vikram') return 'Normal · Half-sleeve shirt, trousers';
+      if (c.id === 'rohan') return c.state === 'work' ? 'Normal · Hoodie, jeans, earphones' : 'Chill · Track pants & tee';
+      if (weekend && eve && (c.id === 'siddharth' || c.id === 'diya' || c.id === 'priya')) {
+        return 'Weekend · Dressed up / going-out';
+      }
+      return 'Normal · Casual everyday';
+    }
+
+    function runHalfHourTick() {
+      var p = getISTParts(state.simMs);
+      updateCityTelemetry(p);
+
+      var weekend = (p.day === 5 || p.day === 6 || p.day === 0);
+
+      // Update each citizen's natural messy routine
+      for (var i = 0; i < state.citizens.length; i++) {
+        var c = state.citizens[i];
+        var shouldSleep = isInWindow(p.frac, c.sleepWindow[0], c.sleepWindow[1]);
+        var prev = c.state;
+
+        if (shouldSleep) {
+          c.state = 'sleep';
+          c.energy = clamp(c.energy + 6, 0, 100);
+          c.stress = clamp(c.stress - 2, 10, 100);
+          if (prev !== 'sleep') {
+            c.activity = pick(['So gaya / so gayi', 'Phone side rakh kar neend', 'Light rest mode']);
+            if (Math.random() < 0.25) pushLog(c.name.toLowerCase() + ' sone chala gaya (' + c.soc + ').', 'routine', false);
+          }
+        } else {
+          c.energy = clamp(c.energy - 3, 12, 100);
+          var working = false;
+          if (c.id === 'rohan') {
+            working = isInWindow(p.frac, 21.5, 6.5);
+          } else if (c.id === 'vikram') {
+            working = p.frac >= 7.5 && p.frac < 22.5;
+          } else if (c.id === 'meera') {
+            working = p.frac >= 10.0 && p.frac < 21.0;
+          } else if (c.id === 'arjun') {
+            working = p.frac >= 9.5 && p.frac < 21.8;
+          } else if (c.id === 'neha') {
+            working = p.frac >= 7.5 && p.frac < 18.5;
+          } else if (c.id === 'vanya' || c.id === 'priya' || c.id === 'kabir' || c.id === 'diya' || c.id === 'aarav' || c.id === 'ananya') {
+            working = p.day !== 0 && p.frac >= 10.0 && p.frac < 19.0;
+          } else if (c.id === 'siddharth') {
+            working = p.day !== 0 && p.frac >= 11.0 && p.frac < 18.5;
+          }
+
+          if (working) {
+            c.state = 'work';
+            c.stress = clamp(c.stress + (Math.random() < 0.5 ? 2 : 0), 10, 100);
+            if (prev !== 'work') {
+              c.activity = c.id === 'rohan' ? 'Ridge Tower server shift' :
+                c.id === 'meera' ? 'Boutique shutter khula, orders' :
+                c.id === 'vikram' ? 'General store counter active' :
+                c.id === 'arjun' ? 'Repair bay pe kaam' :
+                c.id === 'neha' ? 'Kitchen oven baking prep' :
+                c.id === 'priya' ? 'Dispatch cartons & D2C replies' :
+                c.id === 'vanya' ? 'Desk par pending client revisions' :
+                'Daytime kaam / office mode';
+            }
+          } else {
+            var goingOut = (p.frac >= 17.5 && p.frac < 23.0 && Math.random() < (weekend ? 0.55 : 0.25));
+            c.state = goingOut ? 'out' : 'awake';
+            if (goingOut) {
+              c.mood = clamp(c.mood + 3, 10, 100);
+              c.activity = pick(['Tapri / lane walk pe nikla', 'Bandra / local cafe mood', 'Promenade evening air', 'Chhote errands / market']);
+            } else if (prev !== 'awake') {
+              c.activity = p.frac < 10 ? 'Chai, morning scroll & late start' : pick(['Ghar pe chill / phone scroll', 'Dinner & quiet break', 'Restless scrolling']);
+            }
+          }
+        }
+        c.wardrobe = pickWardrobe(c, p);
+      }
+
+      // Authentic imperfect micro-events (~45% chance per half-hour tick)
+      if (Math.random() < 0.52) {
+        triggerOrganicEvent(p, weekend);
+      }
+
+      // Reset daily birth count subtly at midnight
+      if (p.hour === 0 && p.min < 30) {
+        state.city.birthsToday = Math.random() < 0.65 ? 1 : 2;
+        state.city.pharmacyNightSales = 3 + Math.floor(Math.random() * 5);
+      } else if (p.hour >= 22 || p.hour <= 4) {
+        if (Math.random() < 0.22) state.city.pharmacyNightSales += 1;
+      }
+    }
+
+    function byId(id) {
+      for (var i = 0; i < state.citizens.length; i++) if (state.citizens[i].id === id) return state.citizens[i];
+      return state.citizens[0];
+    }
+
+    function triggerOrganicEvent(p, weekend) {
+      var vanya = byId('vanya'), kabir = byId('kabir'), rohan = byId('rohan'),
+          diya = byId('diya'), meera = byId('meera'), priya = byId('priya'),
+          sid = byId('siddharth'), arjun = byId('arjun'), aarav = byId('aarav'), neha = byId('neha');
+
+      var pool = [];
+
+      // Morning Monday / Weekday realistic beats
+      if (p.frac >= 8.5 && p.frac < 11.5) {
+        pool.push(function () {
+          if (vanya.state === 'sleep') return;
+          pushChat(vanya, 'me', 'Kabir', pick(['sorry raat ko so gayi thi. haan monday sucks', 'uthte hi dimaag kharab, abhi coffee bhi nahi bani']), false);
+          pushLog('vanya ne kabir ko casual sa reply bheja — zyada stretch nahi kiya.', 'chat', false);
+        });
+        pool.push(function () {
+          pushLog('aarav ka alarm 3 baar snooze hua, standup ke liye jaldi mein nikla.', 'life', false);
+          aarav.stress = clamp(aarav.stress + 5, 10, 100);
+        });
+        pool.push(function () {
+          pushChat(priya, 'me', 'Vanya', pick(['bhai aaj dupahar tak transfer dal dungi pakka', 'invoice resend kar de na ek baar']), false);
+          pushLog('priya ne vanya ka advance phir aadha din aage khiska diya.', 'money', true);
+          vanya.stress = clamp(vanya.stress + 4, 10, 100);
+        });
+        pool.push(function () {
+          pushLog('vikram ki dukan par subah doodh/pav crate late aayi, line pe 4 log wait kar rahe the.', 'city', false);
+        });
+      }
+
+      // Afternoon work / money friction
+      if (p.frac >= 12 && p.frac < 18) {
+        pool.push(function () {
+          pushLog('client ne vanya ko "small tweak" bolkar 3 naye changes bhej diye. ₹12k abhi bhi pending.', 'money', false);
+          vanya.mood = clamp(vanya.mood - 5, 10, 100);
+        });
+        pool.push(function () {
+          if (Math.random() < 0.5) {
+            pushChat(meera, 'me', 'Vanya', 'aaj thoda cash tight tha, kal shaam gpay karti hu', false);
+            pushLog('meera ne ₹1,500 ka payment ek din aur taal diya.', 'money', true);
+          } else {
+            meera.cash = Math.max(2000, meera.cash - 1500);
+            vanya.cash += 1500;
+            vanya.pending = '₹12k client + Priya adv (Meera cleared)';
+            meera.pending = 'Neha hisaab pending';
+            pushChat(meera, 'me', 'Vanya', 'bhej diya 1500, check kar lena', false);
+            pushLog('meera ne chupchaap vanya ka ₹1,500 clear kar diya.', 'money', false);
+          }
+        });
+        pool.push(function () {
+          pushLog('neha ko delivery boy ne late pick kiya, kitchen mein garmi aur irritation dono badh gaye.', 'life', true);
+          neha.mood = clamp(neha.mood - 4, 10, 100);
+        });
+        pool.push(function () {
+          pushLog('arjun ke side-account mein aaj ₹1,200 cash repair ke daal diye (ghar ko nahi bataya).', 'vault', true);
+          arjun.cash += 1200;
+        });
+      }
+
+      // Evening tapri / Bandra / promenade / social
+      if (p.frac >= 18 && p.frac < 22.5) {
+        pool.push(function () {
+          vanya.state = 'out';
+          vanya.mood = clamp(vanya.mood + 6, 10, 100);
+          pushLog(weekend ? 'vanya weekend outfit daal kar bina kisi work stress ke bandra side nikli.' : 'vanya 15 min ke liye niche paver lane & tapri side walk par nikli.', 'life', false);
+        });
+        pool.push(function () {
+          pushChat(kabir, 'me', 'Vanya', pick(['tapri pe hu, 10 min break chahiye?', 'aaj mood better hai ya wahi office dard']), false);
+          pushLog('kabir ne bina jyada soch-samajh vanya ko ping kiya.', 'chat', false);
+        });
+        pool.push(function () {
+          sid.mood = clamp(sid.mood + (Math.random() < 0.5 ? 6 : -5), 10, 100);
+          if (Math.random() < 0.5) {
+            pushChat(sid, 'other', 'Trek fling', 'soch rahi hu, 30 ko confirm batati hu', false);
+            pushLog('sid ko bonfire text par mixed, cold-ish reply mila.', 'chat', true);
+          } else {
+            pushLog('sid apne doston ke saath corner shop pe chhota plan bana raha hai.', 'life', false);
+          }
+        });
+        pool.push(function () {
+          pushChat(diya, 'other', 'Kunal', pick(['kal busy tha yaar, itna react mat kar', 'aa jau kya 8 baje?']), false);
+          pushLog('diya-kunal ke beech phir wahi garam-thanda text loop chalu hua.', 'vault', true);
+        });
+        pool.push(function () {
+          pushLog('24x7 medicals par sham ki bheed: cough syrup, BP strips aur kuch quiet pharmacy pickups.', 'city', false);
+        });
+      }
+
+      // Late night messy private pulse
+      if (p.frac >= 22.5 || p.frac < 3.5) {
+        pool.push(function () {
+          pushChat(rohan, 'other', 'Nisha.', pick(['so gaya kya?', 'aaj ghar mein sab jaldi so gaye, call?']), false);
+          pushLog('ridge tower night shift pe nisha ka late ping aaya.', 'vault', true);
+        });
+        pool.push(function () {
+          pushChat(kabir, 'me', 'Vanya', pick(['kabhi kabhi lagta hai sab bas autopilot pe chal raha', 'abhi bhi jaag rahi ho?']), true);
+          pushLog('kabir ne ek aur message type karke backspace maar diya.', 'vault', true);
+        });
+        pool.push(function () {
+          pushChat(diya, 'me', 'Kunal', 'rehne do mujhe fark nahi padta ab', true);
+          pushLog('diya ne gussa draft mein hi chhod kar phone rakh diya.', 'vault', true);
+        });
+        pool.push(function () {
+          pushLog('arjun ne window ke paas chhup kar ek smoke kiya aur light band kar di.', 'vault', true);
+        });
+        pool.push(function () {
+          pushLog('24x7 medicals counter par ek couple ne quiet pickup kiya; colony mein light yellow bulb aur 2 stray dogs.', 'city', false);
+        });
+        pool.push(function () {
+          pushLog('kiran society ki ek flat mein raat bhar machhar aur fan ki hawa; baaki poori gali shaant.', 'city', false);
+        });
+      }
+
+      if (pool.length === 0) {
+        pool.push(function () { pushLog('normal quiet hour — locals apne routine mein, koi khaas drama nahi.', 'city', false); });
+      }
+      pick(pool)();
+    }
+
+    function defaultActivityForTime(c, p) {
+      var shouldSleep = isInWindow(p.frac, c.sleepWindow[0], c.sleepWindow[1]);
+      if (shouldSleep) {
+        c.state = 'sleep';
+        return c.id === 'vanya' ? 'So rahi hai (8:30 AM alarm set)' :
+          c.id === 'rohan' ? 'Din mein rest (night shift ke baad)' :
+          'So raha / so rahi hai';
+      }
+      var working = false;
+      if (c.id === 'rohan') working = isInWindow(p.frac, 21.5, 6.5);
+      else if (c.id === 'vikram') working = p.frac >= 7.5 && p.frac < 22.5;
+      else if (c.id === 'meera') working = p.frac >= 10.0 && p.frac < 21.0;
+      else if (c.id === 'arjun') working = p.frac >= 9.5 && p.frac < 21.8;
+      else if (c.id === 'neha') working = p.frac >= 7.5 && p.frac < 18.5;
+      else if (c.id === 'siddharth') working = p.day !== 0 && p.frac >= 11.0 && p.frac < 18.5;
+      else working = p.day !== 0 && p.frac >= 10.0 && p.frac < 19.0;
+
+      if (working) {
+        c.state = 'work';
+        return c.id === 'rohan' ? 'Ridge Tower server shift' :
+          c.id === 'meera' ? 'Boutique shutter khula, orders' :
+          c.id === 'vikram' ? 'General store counter active' :
+          c.id === 'arjun' ? 'Repair bay pe kaam' :
+          c.id === 'neha' ? 'Kitchen oven baking prep' :
+          c.id === 'priya' ? 'Dispatch cartons & D2C replies' :
+          c.id === 'vanya' ? 'Desk par pending client revisions' :
+          'Daytime kaam / office mode';
+      }
+      var weekend = (p.day === 5 || p.day === 6 || p.day === 0);
+      if (p.frac >= 17.5 && p.frac < 23.0 && weekend) {
+        c.state = 'out';
+        return pick(['Tapri / lane walk pe nikla', 'Bandra / local cafe mood', 'Promenade evening air']);
+      }
+      c.state = 'awake';
+      return p.frac < 10 ? 'Chai, morning scroll & late start' : pick(['Ghar pe chill / phone scroll', 'Dinner & quiet break', 'Free time / local errands']);
+    }
+
+    function applyInstantTimeState(ms) {
+      var p = getISTParts(ms);
+      updateCityTelemetry(p);
+      for (var i = 0; i < state.citizens.length; i++) {
+        var c = state.citizens[i];
+        c.activity = defaultActivityForTime(c, p);
+        c.wardrobe = pickWardrobe(c, p);
+      }
+      state.lastHourBucket = Math.floor(ms / 1800000);
+    }
+
+    function isLiveSynced() {
+      return !!(settings.liveClockSync && !state.manualTime && state.speed === 1 && Math.abs(state.simMs - Date.now()) < 25000);
+    }
+
+    function advanceSimMinutes(mins, silent) {
+      var target = state.simMs + mins * 60000;
+      var safety = 0;
+      while (state.simMs < target && safety < 700) {
+        var step = Math.min(target - state.simMs, 30 * 60000);
+        state.simMs += step;
+        var bucket = Math.floor(state.simMs / 1800000);
+        if (bucket !== state.lastHourBucket) {
+          state.lastHourBucket = bucket;
+          runHalfHourTick();
+        }
+        safety++;
+      }
+      // If jump exceeded safety cap (>14.5 days), snap cleanly to target
+      if (state.simMs < target) {
+        state.simMs = target;
+        applyInstantTimeState(target);
+      }
+      if (!silent) {
+        saveState();
+        refreshAllUI();
+        updateWorldStateVisuals();
+      }
+    }
+
+    function syncToLiveNow(withToast, reasonText) {
+      var now = Date.now();
+      var prevMs = state.simMs;
+      var gapMins = Math.round((now - prevMs) / 60000);
+      settings.liveClockSync = true;
+      state.manualTime = false;
+      state.speed = 1;
+      saveSettings();
+
+      if (gapMins > 2 && gapMins <= 14 * 24 * 60) {
+        advanceSimMinutes(gapMins, true);
+        // Ensure exact ms alignment with phone clock
+        state.simMs = now;
+        state.lastHourBucket = Math.floor(now / 1800000);
+      } else {
+        if (gapMins > 14 * 24 * 60) {
+          // Simulate only latest 48h for fresh logs before landing on live now
+          state.simMs = now - 48 * 3600000;
+          state.lastHourBucket = Math.floor(state.simMs / 1800000);
+          advanceSimMinutes(48 * 60, true);
+        }
+        state.simMs = now;
+        applyInstantTimeState(now);
+      }
+      pushLog((reasonText || 'live clock synced') + ' · ' + fmtDayShort(now) + ', ' + fmtClock(now) + ' IST.', 'system', false);
+      saveState();
+      refreshAllUI();
+      refreshSettingsUI();
+      updateWorldStateVisuals();
+      if (withToast) showToast('Live synced: ' + fmtClock(now) + ' IST');
+    }
+
+    // Apply real-world elapsed catch-up or live clock lock
+    function maybeCatchUp() {
+      var now = Date.now();
+
+      // Fresh install or upgraded from v1 (01:45 AM default)
+      if (isFreshBoot || upgradedFromV1) {
+        var wasUpgrade = upgradedFromV1;
+        var wasFresh = isFreshBoot;
+        isFreshBoot = false;
+        upgradedFromV1 = false;
+        if (settings.liveClockSync) {
+          // If fresh and close to backstory epoch (within 14 days), simulate forward from 01:45 AM for rich morning logs
+          if (wasFresh && now > START_EPOCH && (now - START_EPOCH) <= 14 * 24 * 3600000) {
+            state.simMs = START_EPOCH;
+            state.lastHourBucket = Math.floor(START_EPOCH / 1800000);
+            advanceSimMinutes(Math.floor((now - START_EPOCH) / 60000), true);
+            state.simMs = now;
+            state.lastHourBucket = Math.floor(now / 1800000);
+            state.manualTime = false;
+            state.speed = 1;
+            pushLog('live clock active · ' + fmtDayShort(now) + ', ' + fmtClock(now) + ' IST.', 'system', false);
+            saveState();
+          } else {
+            syncToLiveNow(false, wasUpgrade ? 'upgraded to live time v2' : 'live clock active');
+          }
+          if (wasUpgrade) showToast('Updated to Live Time (' + fmtClock(now) + ')');
+          return;
+        } else {
+          applyInstantTimeState(state.simMs);
+          saveState();
+          return;
+        }
+      }
+
+      // If live clock sync is ON and user isn't in manual jump/pause mode, always align to phone clock
+      if (settings.liveClockSync && !state.manualTime && state.speed === 1) {
+        var driftMins = Math.floor((now - state.simMs) / 60000);
+        if (driftMins >= 2) {
+          if (settings.catchUp) {
+            var catchMins = Math.min(driftMins, 14 * 24 * 60);
+            if (driftMins > 14 * 24 * 60) {
+              state.simMs = now - 48 * 3600000;
+              state.lastHourBucket = Math.floor(state.simMs / 1800000);
+              advanceSimMinutes(48 * 60, true);
+            } else {
+              advanceSimMinutes(catchMins, true);
+            }
+            pushLog('live catch-up: +' + (catchMins >= 60 ? Math.round(catchMins / 60) + 'h' : catchMins + 'm') + ' simulated.', 'system', false);
+            showToast('Live caught up +' + (catchMins >= 60 ? Math.round(catchMins / 60) + 'h' : catchMins + 'm'));
+          }
+          state.simMs = now;
+          applyInstantTimeState(now);
+          saveState();
+        } else if (Math.abs(now - state.simMs) > 5000) {
+          state.simMs = now;
+          state.lastHourBucket = Math.floor(now / 1800000);
+        }
+        return;
+      }
+
+      // Manual mode fallback catch-up when enabled
+      if (!settings.catchUp || state.speed === 0) return;
+      var elapsedMs = now - (state.lastRealMs || now);
+      if (elapsedMs > 90000) {
+        var cappedMins = Math.min(Math.floor(elapsedMs / 60000), 14 * 24 * 60);
+        if (cappedMins > 0) {
+          advanceSimMinutes(cappedMins, false);
+          pushLog('app reopen catch-up: +' + cappedMins + ' min simulated.', 'system', false);
+          showToast('Caught up +' + (cappedMins >= 60 ? Math.round(cappedMins / 60) + 'h' : cappedMins + 'm'));
+        }
+      }
+    }
+
+    // -----------------------------
+    // Optional Gemini Live Reply (OFF by default)
+    // -----------------------------
+    function generateFreshAIChat(c, btn) {
+      var key = (settings.geminiKey || '').trim();
+      if (!key) {
+        // Offline realistic fallback line
+        var line = pick([
+          'haan dekhti hu, abhi thoda mann off hai',
+          'kal baat karte hain yaar, neend aa rahi',
+          'pata nahi, dimaag idhar udhar bhaag raha hai',
+          'abhi busy hu, baad mein msg karti hu',
+          'hmm theek hai'
+        ]);
+        pushChat(c, 'me', c.partner, line, Math.random() < 0.35);
+        pushLog(c.name.toLowerCase() + ' ka naya offline thought/text update hua.', 'chat', true);
+        saveState();
+        renderCitizenSheet(c.id);
+        showToast('Offline Hinglish line added');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Thinking...';
+      var prompt = 'You are simulating ONE raw, unpolished, imperfect human text message or private deleted draft in Hinglish (lowercase, short, casual Mumbai tone, NO AI polish, NO deep quotes) for this character:\n' +
+        'Name: ' + c.name + ', Age: ' + c.age + ', Mood: ' + c.mood + '/100, Stress: ' + c.stress + '/100, Activity: ' + c.activity +
+        ', Private context: ' + c.privateVault + ', Current time: ' + fmtClock(state.simMs) + ' ' + fmtDayShort(state.simMs) +
+        '.\nReturn strictly ONE raw line (max 18 words) that sounds like a real WhatsApp text or deleted draft. No quotes, no explanation.';
+
+      fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + encodeURIComponent(key), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 60, temperature: 0.95 }
+        })
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var txt = '';
+        if (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0]) {
+          txt = (data.candidates[0].content.parts[0].text || '').trim().replace(/^["']|["']$/g, '');
+        }
+        if (txt) {
+          var isDraft = Math.random() < 0.35;
+          pushChat(c, 'me', c.partner, txt, isDraft);
+          pushLog(c.name.toLowerCase() + (isDraft ? ' drafted (not sent): "' : ' sent: "') + txt + '"', 'chat', isDraft);
+          saveState();
+          renderCitizenSheet(c.id);
+          showToast('Fresh line generated');
+        } else {
+          showToast('API error — check key');
+        }
+      })
+      .catch(function () {
+        showToast('Network error — offline mode active');
+      })
+      .finally(function () {
+        btn.disabled = false;
+        btn.textContent = 'Fresh Moment';
+      });
+    }
+
+    // -----------------------------
+    // 3D Scene (Three.js r128) + Custom Touch Orbit
+    // -----------------------------
+    var hasThree = (typeof THREE !== 'undefined');
+    var renderer = null, scene = null, camera = null;
+    var winMeshes = {};    // citizenId -> Mesh
+    var shopShutters = {}; // key -> Mesh
+    var tapriBulb = null, tapriLight = null, ridgeBeacon = null, serverStrip = null;
+    var streetLights = [];
+    var vehicles = [];
+    var waterMesh = null;
+    var skyColor = null, hemiLight = null, dirLight = null;
+    var clickables = [];
+    var glCanvas = document.getElementById('glCanvas');
+    var map2d = document.getElementById('map2d');
+    var pinLayer = document.getElementById('pinLayer');
+    var pinNodes = {};
+    var placePinNodes = [];
+    var selectedCitizenId = null;
+
+    var CAM_PRESETS = {
+      overview:  { target: [8, 2, 2],    radius: 68, theta: 0.62, phi: 0.92 },
+      kiran:     { target: [-12, 4, -7], radius: 34, theta: 0.45, phi: 0.95 },
+      tapri:     { target: [6, 1.8, 18], radius: 22, theta: 0.85, phi: 1.15 },
+      market:    { target: [26, 2, 3],   radius: 26, theta: 0.25, phi: 1.05 },
+      ridge:     { target: [46, 9, -8],  radius: 32, theta: 0.72, phi: 1.05 },
+      promenade: { target: [12, 1, 29],  radius: 38, theta: 0.35, phi: 1.18 }
+    };
+
+    var camState = {
+      target: [8, 2, 2], radius: 68, theta: 0.62, phi: 0.92,
+      toTarget: [8, 2, 2], toRadius: 68, toTheta: 0.62, toPhi: 0.92
+    };
+
+    var PLACES = [
+      { label: 'Kiran Housing Soc', pos: [-12, 14.5, -8] },
+      { label: 'Om & Vikas Soc', pos: [27, 13.5, -22] },
+      { label: 'Chai Tapri', pos: [6, 4.2, 19.5] },
+      { label: '24x7 Medicals', pos: [29.5, 4.8, 2] },
+      { label: 'Ridge Tower', pos: [46, 24.5, -8] },
+      { label: 'Local Park', pos: [24, 3.0, 20.5] },
+      { label: 'Creek Promenade', pos: [8, 2.2, 31] }
+    ];
+
+    function initThree() {
+      if (!hasThree || settings.gfx === '2d') return false;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: settings.gfx === 'high', powerPreference: 'low-power' });
+      } catch (e) {
+        hasThree = false;
+        return false;
+      }
+      var maxDpr = settings.gfx === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+      renderer.setPixelRatio(maxDpr);
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      renderer.shadowMap.enabled = (settings.gfx === 'high');
+      if (renderer.shadowMap.enabled) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      scene = new THREE.Scene();
+      skyColor = new THREE.Color('#0c1522');
+      scene.background = skyColor;
+      scene.fog = new THREE.Fog('#0c1522', 65, 165);
+
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 260);
+      applyCamera(true);
+
+      hemiLight = new THREE.HemisphereLight(0x88b4d8, 0x26282c, 0.48);
+      scene.add(hemiLight);
+
+      dirLight = new THREE.DirectionalLight(0xffdfc2, 0.65);
+      dirLight.position.set(35, 55, 28);
+      if (renderer.shadowMap.enabled) {
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        dirLight.shadow.camera.left = -65;
+        dirLight.shadow.camera.right = 70;
+        dirLight.shadow.camera.top = 55;
+        dirLight.shadow.camera.bottom = -55;
+      }
+      scene.add(dirLight);
+
+      buildEnvironment();
+      return true;
+    }
+
+    function mat(hex, rough, metal, emissive, ei) {
+      return new THREE.MeshStandardMaterial({
+        color: hex,
+        roughness: rough == null ? 0.85 : rough,
+        metalness: metal == null ? 0.08 : metal,
+        emissive: emissive || 0x000000,
+        emissiveIntensity: ei || 0
+      });
+    }
+
+    function addBox(w, h, d, x, y, z, material, shadow) {
+      var g = new THREE.BoxGeometry(w, h, d);
+      var m = new THREE.Mesh(g, material);
+      m.position.set(x, y + h / 2, z);
+      if (shadow !== false) {
+        m.castShadow = (settings.gfx === 'high');
+        m.receiveShadow = true;
+      }
+      scene.add(m);
+      return m;
+    }
+
+    function buildHousingBlock(key, x, z, w, d, floors, plasterHex) {
+      var floorH = 2.6;
+      var totalH = floors * floorH;
+      var body = addBox(w, totalH, d, x, 0, z, mat(plasterHex, 0.9, 0.04));
+      body.userData = { bldg: key };
+
+      // Ledges per floor (subtle Mumbai concrete slabs)
+      var ledgeMat = mat(0xb8ae9c, 0.92, 0.05);
+      for (var f = 1; f <= floors; f++) {
+        addBox(w + 0.35, 0.22, d + 0.35, x, f * floorH - 0.1, z, ledgeMat, false);
+      }
+
+      // Rooftop parapet & Sintex water tanks
+      addBox(w + 0.2, 0.55, 0.25, x, totalH, z + d / 2, mat(0xc4b9a6, 0.9), false);
+      addBox(w + 0.2, 0.55, 0.25, x, totalH, z - d / 2, mat(0xc4b9a6, 0.9), false);
+      addBox(0.25, 0.55, d + 0.2, x + w / 2, totalH, z, mat(0xc4b9a6, 0.9), false);
+      addBox(0.25, 0.55, d + 0.2, x - w / 2, totalH, z, mat(0xc4b9a6, 0.9), false);
+      addBox(2.2, 1.4, 2.2, x - w * 0.22, totalH, z - d * 0.15, mat(0xaba393, 0.9), false);
+
+      var tankMat = mat(0x1f252c, 0.55, 0.15);
+      for (var t = 0; t < 2; t++) {
+        var tank = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.15, 10), tankMat);
+        tank.position.set(x - w * 0.28 + t * 1.45, totalH + 1.4 + 0.58, z - d * 0.15);
+        scene.add(tank);
+      }
+
+      // Decorative recessed window grid (south & east sides)
+      var dimWinMat = mat(0x1b2430, 0.4, 0.3);
+      var warmWinMat = mat(0xffc970, 0.3, 0.1, 0xffb347, 0.65);
+      var cols = Math.max(2, Math.floor(w / 2.6));
+      for (var r = 0; r < floors; r++) {
+        for (var c = 0; c < cols; c++) {
+          var wx = x - w / 2 + 1.5 + c * ((w - 3.0) / Math.max(1, cols - 1));
+          var isLit = ((r * 7 + c * 13 + x) % 5 === 0);
+          var wMesh = addBox(1.1, 1.0, 0.12, wx, r * floorH + 0.85, z + d / 2 + 0.04, isLit ? warmWinMat.clone() : dimWinMat, false);
+          if (isLit) wMesh.userData = { ambientWin: true };
+        }
+      }
+      return { x: x, z: z, w: w, d: d, floorH: floorH };
+    }
+
+    function buildEnvironment() {
+      // Ground base
+      var land = new THREE.Mesh(new THREE.PlaneGeometry(180, 140), mat(0x1d232a, 0.96, 0.02));
+      land.rotation.x = -Math.PI / 2;
+      land.position.set(10, -0.05, -24);
+      land.receiveShadow = true;
+      scene.add(land);
+
+      // Coastal Creek Water (south)
+      var waterGeo = new THREE.PlaneGeometry(200, 56, 20, 8);
+      waterMesh = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({
+        color: 0x102d3d, roughness: 0.22, metalness: 0.45, emissive: 0x0a2230, emissiveIntensity: 0.28
+      }));
+      waterMesh.rotation.x = -Math.PI / 2;
+      waterMesh.position.set(12, -0.35, 60);
+      scene.add(waterMesh);
+
+      // Promenade footpath & sea wall
+      addBox(140, 0.4, 6.2, 12, -0.08, 28.5, mat(0x464d55, 0.92), false);
+      addBox(140, 0.95, 0.9, 12, -0.05, 31.4, mat(0x636a70, 0.94), false);
+
+      // Tetrapods along sea edge
+      var podMat = mat(0x484d52, 0.95, 0.05);
+      for (var tx = -42; tx <= 66; tx += 3.2) {
+        var pg = new THREE.Group();
+        var j = (Math.sin(tx * 1.7) * 0.45);
+        pg.position.set(tx, -0.1, 32.8 + j);
+        pg.rotation.set(tx * 0.4, tx * 0.9, 0.2);
+        for (var leg = 0; leg < 3; leg++) {
+          var lm = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 1.35, 6), podMat);
+          lm.rotation.z = leg * 2.1;
+          lm.rotation.x = 0.7;
+          pg.add(lm);
+        }
+        scene.add(pg);
+      }
+
+      // Roads (asphalt) + paver curbs
+      var roadMat = mat(0x252a30, 0.94, 0.05);
+      addBox(140, 0.08, 8.2, 12, 0.0, 11.2, roadMat, false);  // E-W main road
+      addBox(7.2, 0.08, 62, 11.5, 0.0, -14, roadMat, false);   // N-S cross road
+      // Dashed yellow/white lane dividers
+      var stripeMat = mat(0xcfc6b2, 0.85, 0);
+      for (var sx = -42; sx <= 64; sx += 5.5) {
+        if (Math.abs(sx - 11.5) < 4.5) continue;
+        addBox(2.2, 0.09, 0.22, sx, 0.01, 11.2, stripeMat, false);
+      }
+      // Footpath slabs
+      addBox(38, 0.16, 2.2, -12, 0.0, 6.2, mat(0x52575e, 0.9), false);
+      addBox(42, 0.16, 2.2, 34, 0.0, 6.2, mat(0x52575e, 0.9), false);
+
+      // Kiran Housing Society Compound
+      addBox(34, 0.12, 26, -12, 0.0, -7, mat(0x3a3e42, 0.95), false);
+      // Compound wall
+      var wallMat = mat(0xc2b6a1, 0.9);
+      addBox(13, 1.2, 0.35, -22.5, 0.0, 5.8, wallMat, false);
+      addBox(13, 1.2, 0.35, -1.5, 0.0, 5.8, wallMat, false);
+      addBox(0.35, 1.2, 25, -29, 0.0, -7, wallMat, false);
+      // Gate pillars
+      addBox(0.7, 1.7, 0.7, -15.8, 0.0, 5.8, mat(0xa89b87, 0.9), false);
+      addBox(0.7, 1.7, 0.7, -8.2, 0.0, 5.8, mat(0xa89b87, 0.9), false);
+
+      // Housing Blocks
+      var bA = buildHousingBlock('kiranA', -19, -12, 10.5, 7.2, 5, 0xd4c7b0);
+      var bB = buildHousingBlock('kiranB', -5, -13, 10.5, 7.2, 5, 0xc9bca6);
+      var bC = buildHousingBlock('kiranC', -19, -1, 10.0, 6.6, 4, 0xcdc0a9);
+      var bD = buildHousingBlock('kiranD', -5, -1, 10.0, 6.6, 4, 0xd0c4ae);
+      var om = buildHousingBlock('omSoc', 20, -22, 10.5, 7.4, 5, 0xc8bcaa);
+      var vk = buildHousingBlock('vikasSoc', 34, -22, 10.5, 7.4, 5, 0xc3b9a8);
+
+      // Commercial Market Lane (Meera, Vikram, 24x7 Medicals, Arjun)
+      addBox(24, 0.14, 9.5, 27, 0.0, 1.8, mat(0x3a4048, 0.92), false);
+      var shops = [
+        { key: 'meeraShop', x: 19.5, col: 0x9b6b70, awning: 0x6b2f37, label: 'Meera' },
+        { key: 'vikramShop', x: 24.5, col: 0xb0a48f, awning: 0x2c5282, label: 'Vikram' },
+        { key: 'medShop', x: 29.5, col: 0xe2e8f0, awning: 0x0d9488, alwaysOpen: true },
+        { key: 'arjunShop', x: 34.5, col: 0x6f7b87, awning: 0x3f4c59, label: 'Arjun' }
+      ];
+      for (var si = 0; si < shops.length; si++) {
+        var sp = shops[si];
+        var sb = addBox(4.4, 3.6, 5.4, sp.x, 0.1, 0.8, mat(sp.col, 0.88));
+        sb.userData = { bldg: sp.key };
+        addBox(4.6, 0.35, 1.2, sp.x, 3.1, 3.7, mat(sp.awning, 0.72), false);
+        // Interior glowing bay
+        var bayMat = sp.alwaysOpen
+          ? mat(0xdffff8, 0.3, 0, 0x34d399, 1.15)
+          : mat(0xffe0a3, 0.4, 0, 0xf5b963, 0.75);
+        addBox(3.4, 2.3, 0.12, sp.x, 0.2, 3.46, bayMat, false);
+        // Rolling shutter for non-24x7 shops
+        if (!sp.alwaysOpen) {
+          var sh = addBox(3.5, 2.35, 0.15, sp.x, 0.2, 3.55, mat(0x525b66, 0.55, 0.45), false);
+          shopShutters[sp.key] = sh;
+        } else {
+          // Glowing green pharmacy cross sign
+          addBox(1.4, 0.5, 0.2, sp.x, 3.85, 3.5, mat(0x10b981, 0.2, 0, 0x34d399, 1.4), false);
+        }
+      }
+
+      // Ridge Tower (modern office + server room + blinking mast)
+      var ridge = addBox(11.5, 21.5, 10.5, 46, 0.0, -8, mat(0x283645, 0.42, 0.45));
+      ridge.userData = { bldg: 'ridge' };
+      serverStrip = addBox(11.7, 1.5, 10.7, 46, 10.5, -8, mat(0x2a6f7f, 0.25, 0.4, 0x4ecdc4, 0.9), false);
+      // Warm/cool office bands
+      for (var rf = 0; rf < 7; rf++) {
+        if (rf === 4) continue;
+        addBox(11.62, 0.75, 10.62, 46, 1.8 + rf * 2.6, -8, mat(rf % 2 === 0 ? 0x33475b : 0x2a3b4c, 0.35, 0.5, 0x7ec8e3, 0.18), false);
+      }
+      // Telecom mast & beacon
+      var mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, 5.2, 8), mat(0x8896a4, 0.5, 0.6));
+      mast.position.set(46, 21.5 + 2.6, -8);
+      scene.add(mast);
+      ridgeBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 10), mat(0xff4d4d, 0.2, 0, 0xff3b3b, 2.0));
+      ridgeBeacon.position.set(46, 26.8, -8);
+      scene.add(ridgeBeacon);
+
+      // Chai Tapri (blue tarpaulin slant roof!)
+      var tapriGrp = new THREE.Group();
+      tapriGrp.position.set(6, 0.0, 19.5);
+      scene.add(tapriGrp);
+      var counter = addBox(4.2, 1.0, 1.4, 6, 0.0, 19.5, mat(0x6e4b32, 0.9), false);
+      counter.userData = { bldg: 'tapri' };
+      var tarp = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.14, 3.8), mat(0x2563eb, 0.75, 0.05));
+      tarp.position.set(6, 2.65, 19.6);
+      tarp.rotation.x = 0.22;
+      scene.add(tarp);
+      // Poles
+      var poleMat = mat(0x4b5563, 0.7, 0.4);
+      [[-2.5, -1.5], [2.5, -1.5], [-2.5, 1.5], [2.5, 1.5]].forEach(function (pt) {
+        var pl = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 6), poleMat);
+        pl.position.set(6 + pt[0], 1.3, 19.5 + pt[1]);
+        scene.add(pl);
+      });
+      tapriBulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), mat(0xffe099, 0.2, 0, 0xffb347, 1.6));
+      tapriBulb.position.set(6, 2.35, 19.5);
+      scene.add(tapriBulb);
+      tapriLight = new THREE.PointLight(0xffb454, 0.9, 12);
+      tapriLight.position.set(6, 2.2, 19.5);
+      scene.add(tapriLight);
+
+      // Local Park
+      addBox(22, 0.12, 11.5, 24, 0.0, 20.5, mat(0x264430, 0.98, 0), false);
+      addBox(16, 0.15, 1.5, 24, 0.01, 20.5, mat(0x52575e, 0.92), false);
+      // Rain trees / palms
+      var treePos = [
+        [15, 17], [33, 17], [17, 24], [32, 24], [-24, 18], [-11, 20], [-2, 19],
+        [-28, 3], [15, -14], [40, 21], [50, 19], [-1, 25], [25, 16]
+      ];
+      var trunkMat = mat(0x4b3b2f, 0.95);
+      var leafMat = mat(0x2e5a3a, 0.9);
+      for (var ti = 0; ti < treePos.length; ti++) {
+        var tp = treePos[ti];
+        var h = 2.6 + (ti % 3) * 0.7;
+        var tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, h, 6), trunkMat);
+        tr.position.set(tp[0], h / 2, tp[1]);
+        scene.add(tr);
+        var cr = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45 + (ti % 2) * 0.4, 0), leafMat);
+        cr.position.set(tp[0], h + 0.7, tp[1]);
+        if (settings.gfx === 'high') cr.castShadow = true;
+        scene.add(cr);
+      }
+
+      // Street lamps along promenade & main road
+      var lampXs = [-24, -6, 12, 28, 46];
+      var poleM = mat(0x3a424c, 0.5, 0.5);
+      lampXs.forEach(function (lx) {
+        [15.4, 26.2].forEach(function (lz) {
+          var lp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 4.4, 6), poleM);
+          lp.position.set(lx, 2.2, lz);
+          scene.add(lp);
+          var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), mat(0xffe6b3, 0.2, 0, 0xffbe63, 1.5));
+          bulb.position.set(lx, 4.45, lz);
+          scene.add(bulb);
+          streetLights.push(bulb);
+        });
+      });
+
+      // Parked scooters near Kiran gate
+      var scMat = mat(0x334155, 0.5, 0.3);
+      addBox(0.65, 0.8, 1.4, -18, 0.0, 6.8, scMat, false);
+      addBox(0.65, 0.8, 1.4, -16.8, 0.0, 6.8, mat(0x7c2d12, 0.5, 0.2), false);
+
+      // Citizen individual window indicators (bright glowing flat rects tied to live state)
+      var bldgMap = { kiranA: bA, kiranB: bB, kiranC: bC, kiranD: bD, omSoc: om, vikasSoc: vk };
+      state.citizens.forEach(function (c) {
+        if (!c.win) return;
+        var b = bldgMap[c.win.bldg];
+        if (!b) return;
+        var slotOff = (c.win.slot === 0 ? -1.8 : 1.8);
+        var m = new THREE.Mesh(
+          new THREE.BoxGeometry(1.45, 1.15, 0.18),
+          mat(0x1f2a36, 0.35, 0.1, 0xffc86b, 0)
+        );
+        m.position.set(b.x + slotOff, c.win.floor * b.floorH + 1.35, b.z + b.d / 2 + 0.08);
+        m.userData = { citizenId: c.id };
+        scene.add(m);
+        winMeshes[c.id] = m;
+        clickables.push(m);
+      });
+
+      // Add buildings to clickables for tapping
+      scene.traverse(function (obj) {
+        if (obj.isMesh && obj.userData && obj.userData.bldg) clickables.push(obj);
+      });
+
+      // Traffic vehicles (Left-hand lane Mumbai style!)
+      buildTraffic();
+      updateWorldStateVisuals();
+    }
+
+    function buildVehicle(type) {
+      var g = new THREE.Group();
+      if (type === 'auto') {
+        var low = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.65, 1.1), mat(0x16191d, 0.5, 0.3));
+        low.position.y = 0.48; g.add(low);
+        var top = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.65, 1.08), mat(0xfacc15, 0.55, 0.1));
+        top.position.set(-0.1, 1.08, 0); g.add(top);
+      } else if (type === 'cab') {
+        var body = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.65, 1.3), mat(0x16181c, 0.45, 0.35));
+        body.position.y = 0.48; g.add(body);
+        var roof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.5, 1.18), mat(0xfacc15, 0.5, 0.15));
+        roof.position.y = 1.0; g.add(roof);
+      } else {
+        // BEST Red Bus
+        var bus = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.0, 1.85), mat(0xb91c1c, 0.55, 0.2));
+        bus.position.y = 1.2; g.add(bus);
+        var win = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.55, 1.88), mat(0xffe09c, 0.3, 0.2, 0xffcc66, 0.5));
+        win.position.y = 1.55; g.add(win);
+      }
+      var hlMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+      var hl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.8), hlMat);
+      hl.position.set(type === 'bus' ? 3.12 : (type === 'cab' ? 1.42 : 0.96), 0.55, 0);
+      g.add(hl);
+      g.userData = { hl: hl };
+      scene.add(g);
+      return g;
+    }
+
+    function buildTraffic() {
+      var specs = [
+        { type: 'auto', dir: 1, z: 13.0, speed: 6.5, x: -30 },
+        { type: 'cab',  dir: 1, z: 13.0, speed: 8.2, x: 5 },
+        { type: 'bus',  dir: 1, z: 13.0, speed: 5.2, x: 35 },
+        { type: 'auto', dir: -1, z: 9.4, speed: 6.8, x: 42 },
+        { type: 'cab',  dir: -1, z: 9.4, speed: 8.8, x: -12 }
+      ];
+      var count = settings.gfx === 'high' ? specs.length : 3;
+      for (var i = 0; i < count; i++) {
+        var sp = specs[i];
+        var mesh = buildVehicle(sp.type);
+        mesh.rotation.y = sp.dir === 1 ? 0 : Math.PI;
+        mesh.position.set(sp.x, 0.05, sp.z);
+        vehicles.push({ mesh: mesh, dir: sp.dir, z: sp.z, speed: sp.speed, x: sp.x });
+      }
+    }
+
+    function lerpHex(hexA, hexB, t) {
+      var a = new THREE.Color(hexA);
+      var b = new THREE.Color(hexB);
+      return a.lerp(b, clamp(t, 0, 1));
+    }
+
+    function updateWorldStateVisuals() {
+      var p = getISTParts(state.simMs);
+      var isNight = p.frac >= 18.6 || p.frac < 6.2;
+
+      // Update floating pins state text/color
+      state.citizens.forEach(function (c) {
+        var node = pinNodes[c.id];
+        if (node) {
+          var d = node.querySelector('.dot');
+          if (d) d.className = 'dot ' + c.state;
+          node.classList.toggle('selected', selectedCitizenId === c.id);
+        }
+        var wm = winMeshes[c.id];
+        if (wm && wm.material) {
+          if (c.state === 'sleep') {
+            wm.material.color.setHex(0x1a222c);
+            wm.material.emissiveIntensity = 0;
+          } else if (c.state === 'work') {
+            wm.material.color.setHex(0x63d2d0);
+            wm.material.emissive.setHex(0x4ecdc4);
+            wm.material.emissiveIntensity = isNight ? 1.1 : 0.35;
+          } else {
+            wm.material.color.setHex(0xffe09c);
+            wm.material.emissive.setHex(0xffb84d);
+            wm.material.emissiveIntensity = isNight ? 1.15 : 0.35;
+          }
+        }
+      });
+
+      if (!scene) return;
+
+      // Sky & Lighting cycle across 24h (hazy coastal Mumbai!)
+      var f = p.frac;
+      var sky, hemiI, dirI, dirCol;
+      if (f >= 0 && f < 5.3) {
+        sky = new THREE.Color('#0c1522'); hemiI = 0.42; dirI = 0.35; dirCol = 0x7ba0cc;
+      } else if (f < 7.2) {
+        var t1 = (f - 5.3) / 1.9;
+        sky = lerpHex('#0c1522', '#9fb1be', t1);
+        hemiI = 0.42 + t1 * 0.42; dirI = 0.35 + t1 * 0.55;
+        dirCol = lerpHex('#7ba0cc', '#ffd6ad', t1).getHex();
+      } else if (f < 16.5) {
+        sky = new THREE.Color('#a7bcc9'); hemiI = 0.85; dirI = 0.92; dirCol = 0xfff0dc;
+      } else if (f < 19.0) {
+        var t2 = (f - 16.5) / 2.5;
+        sky = lerpHex('#a7bcc9', '#c49074', t2 < 0.5 ? t2 * 2 : 1).lerp(new THREE.Color('#132032'), t2 > 0.5 ? (t2 - 0.5) * 2 : 0);
+        hemiI = 0.85 - t2 * 0.42; dirI = 0.92 - t2 * 0.58;
+        dirCol = lerpHex('#ffca8c', '#6e8ec0', t2).getHex();
+      } else {
+        sky = new THREE.Color('#0d1624'); hemiI = 0.44; dirI = 0.38; dirCol = 0x7ea2cc;
+      }
+      scene.background.copy(sky);
+      scene.fog.color.copy(sky);
+      hemiLight.intensity = hemiI;
+      dirLight.intensity = dirI;
+      dirLight.color.setHex(dirCol);
+
+      // Sun/Moon arc
+      var ang = ((f - 6) / 12) * Math.PI;
+      dirLight.position.set(Math.cos(ang) * 48, Math.max(18, Math.sin(ang) * 58), 26);
+
+      // Shutters open/closed
+      if (shopShutters.meeraShop) shopShutters.meeraShop.scale.y = (f >= 10 && f < 21) ? 0.12 : 1;
+      if (shopShutters.vikramShop) shopShutters.vikramShop.scale.y = (f >= 7.5 && f < 22.5) ? 0.12 : 1;
+      if (shopShutters.arjunShop) shopShutters.arjunShop.scale.y = (f >= 9.5 && f < 21.8) ? 0.12 : 1;
+
+      // Tapri open/closed glow
+      var tapriOpen = f >= 6 && f < 23.6;
+      if (tapriBulb) tapriBulb.material.emissiveIntensity = tapriOpen ? (isNight ? 1.8 : 0.3) : 0.0;
+      if (tapriLight) tapriLight.intensity = (tapriOpen && isNight) ? 1.1 : 0.0;
+
+      // Street lights
+      streetLights.forEach(function (b) { b.material.emissiveIntensity = isNight ? 1.6 : 0.0; });
+      if (serverStrip) serverStrip.material.emissiveIntensity = isNight ? 0.95 : 0.3;
+      if (waterMesh) {
+        waterMesh.material.color.setHex(isNight ? 0x0e2a3a : 0x3b6e80);
+        waterMesh.material.emissiveIntensity = isNight ? 0.25 : 0.06;
+      }
+      vehicles.forEach(function (v) {
+        if (v.mesh.userData && v.mesh.userData.hl) v.mesh.userData.hl.visible = isNight;
+      });
+    }
+
+    function applyCamera(instant) {
+      if (!camera) return;
+      var k = instant ? 1 : 0.12;
+      for (var i = 0; i < 3; i++) camState.target[i] += (camState.toTarget[i] - camState.target[i]) * k;
+      camState.radius += (camState.toRadius - camState.radius) * k;
+      camState.theta += (camState.toTheta - camState.theta) * k;
+      camState.phi += (camState.toPhi - camState.phi) * k;
+
+      var sinP = Math.sin(camState.phi);
+      var x = camState.target[0] + camState.radius * sinP * Math.sin(camState.theta);
+      var y = camState.target[1] + camState.radius * Math.cos(camState.phi);
+      var z = camState.target[2] + camState.radius * sinP * Math.cos(camState.theta);
+      camera.position.set(x, Math.max(2.0, y), z);
+      camera.lookAt(camState.target[0], camState.target[1], camState.target[2]);
+    }
+
+    function setCameraPreset(name) {
+      var p = CAM_PRESETS[name] || CAM_PRESETS.overview;
+      camState.toTarget = p.target.slice();
+      camState.toRadius = p.radius;
+      camState.toTheta = p.theta;
+      camState.toPhi = p.phi;
+      document.querySelectorAll('#camBar .chip').forEach(function (el) {
+        el.classList.toggle('active', el.getAttribute('data-cam') === name);
+      });
+    }
+
+    // Pins creation & projection
+    function buildPins() {
+      pinLayer.innerHTML = '';
+      pinNodes = {};
+      placePinNodes = [];
+      state.citizens.forEach(function (c) {
+        var el = document.createElement('div');
+        el.className = 'pin';
+        el.innerHTML = '<span class="dot ' + c.state + '"></span><span>' + esc(c.name.split(' ')[0]) + '</span>';
+        el.addEventListener('click', function (e) {
+          e.stopPropagation();
+          openCitizen(c.id);
+        });
+        pinLayer.appendChild(el);
+        pinNodes[c.id] = el;
+      });
+      PLACES.forEach(function (pl) {
+        var el = document.createElement('div');
+        el.className = 'pin place';
+        el.textContent = pl.label;
+        pinLayer.appendChild(el);
+        placePinNodes.push({ el: el, pos: pl.pos });
+      });
+    }
+
+    function updatePins() {
+      var show = settings.showPins && activeTab === 'world' && settings.gfx !== '2d' && !!camera;
+      pinLayer.style.display = show ? 'block' : 'none';
+      if (!show) return;
+
+      var w = window.innerWidth, h = window.innerHeight;
+      var v = new THREE.Vector3();
+
+      state.citizens.forEach(function (c) {
+        var el = pinNodes[c.id];
+        if (!el) return;
+        v.set(c.pos[0], c.pos[1] + 1.8, c.pos[2]).project(camera);
+        if (v.z > 1 || v.x < -1.1 || v.x > 1.1 || v.y < -1.1 || v.y > 1.1) {
+          el.style.display = 'none';
+        } else {
+          el.style.display = 'inline-flex';
+          el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+          el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+        }
+      });
+
+      placePinNodes.forEach(function (item) {
+        v.set(item.pos[0], item.pos[1], item.pos[2]).project(camera);
+        if (v.z > 1 || v.x < -1 || v.x > 1 || v.y < -1 || v.y > 1) {
+          item.el.style.display = 'none';
+        } else {
+          item.el.style.display = 'inline-flex';
+          item.el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+          item.el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+        }
+      });
+    }
+
+    // Touch + Mouse Controls on Canvas
+    var pointers = {};
+    var tapStart = null;
+    var pinchDist = 0;
+
+    function getPointerIds() { return Object.keys(pointers); }
+
+    glCanvas.addEventListener('pointerdown', function (e) {
+      glCanvas.setPointerCapture(e.pointerId);
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ids = getPointerIds();
+      if (ids.length === 1) {
+        tapStart = { x: e.clientX, y: e.clientY, t: Date.now(), moved: false };
+      } else if (ids.length === 2) {
+        var a = pointers[ids[0]], b = pointers[ids[1]];
+        pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+        tapStart = null;
+      }
+    });
+
+    glCanvas.addEventListener('pointermove', function (e) {
+      if (!pointers[e.pointerId]) return;
+      var prev = pointers[e.pointerId];
+      var dx = e.clientX - prev.x;
+      var dy = e.clientY - prev.y;
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ids = getPointerIds();
+
+      if (ids.length === 1) {
+        if (tapStart && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 9) tapStart.moved = true;
+        if (e.buttons === 2 || e.shiftKey) {
+          panCamera(dx, dy);
+        } else {
+          camState.toTheta -= dx * 0.0072;
+          camState.toPhi = clamp(camState.toPhi - dy * 0.0062, 0.28, 1.40);
+        }
+      } else if (ids.length === 2) {
+        var a = pointers[ids[0]], b = pointers[ids[1]];
+        var dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinchDist > 0) {
+          camState.toRadius = clamp(camState.toRadius - (dist - pinchDist) * 0.14, 15, 108);
+        }
+        pinchDist = dist;
+        panCamera(dx * 0.55, dy * 0.55);
+      }
+    });
+
+    function panCamera(dx, dy) {
+      var scale = camState.radius * 0.0014;
+      var sinT = Math.sin(camState.theta), cosT = Math.cos(camState.theta);
+      camState.toTarget[0] = clamp(camState.toTarget[0] - dx * cosT * scale + dy * sinT * scale, -35, 58);
+      camState.toTarget[2] = clamp(camState.toTarget[2] + dx * sinT * scale + dy * cosT * scale, -36, 40);
+    }
+
+    function endPointer(e) {
+      var wasSingleTap = tapStart && !tapStart.moved && (Date.now() - tapStart.t < 420);
+      delete pointers[e.pointerId];
+      if (getPointerIds().length < 2) pinchDist = 0;
+      if (wasSingleTap && camera && scene) {
+        raycastTap(e.clientX, e.clientY);
+      }
+      if (getPointerIds().length === 0) tapStart = null;
+    }
+
+    glCanvas.addEventListener('pointerup', endPointer);
+    glCanvas.addEventListener('pointercancel', endPointer);
+    glCanvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    glCanvas.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      camState.toRadius = clamp(camState.toRadius + e.deltaY * 0.04, 15, 108);
+    }, { passive: false });
+
+    function raycastTap(cx, cy) {
+      if (!hasThree) return;
+      var ray = new THREE.Raycaster();
+      var ndc = new THREE.Vector2((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      var hits = ray.intersectObjects(clickables, false);
+      if (hits.length > 0) {
+        var ud = hits[0].object.userData || {};
+        if (ud.citizenId) { openCitizen(ud.citizenId); return; }
+        if (ud.bldg) {
+          var map = {
+            kiranA: 'vanya', kiranB: 'neha', kiranC: 'diya', kiranD: 'priya',
+            omSoc: 'siddharth', vikasSoc: 'aarav', meeraShop: 'meera',
+            vikramShop: 'vikram', arjunShop: 'arjun', ridge: 'rohan', tapri: 'vanya'
+          };
+          if (map[ud.bldg]) openCitizen(map[ud.bldg]);
+        }
+      }
+    }
+
+    // -----------------------------
+    // 2D Map Fallback (Low battery / No WebGL)
+    // -----------------------------
+    var map2dCtx = map2d.getContext('2d');
+    var mapHitBoxes = [];
+
+    function render2D(timeSec) {
+      var w = window.innerWidth, h = window.innerHeight;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (map2d.width !== Math.floor(w * dpr) || map2d.height !== Math.floor(h * dpr)) {
+        map2d.width = Math.floor(w * dpr);
+        map2d.height = Math.floor(h * dpr);
+      }
+      var ctx = map2dCtx;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var p = getISTParts(state.simMs);
+      var night = p.frac >= 18.6 || p.frac < 6.2;
+      ctx.fillStyle = night ? '#0c1522' : '#182430';
+      ctx.fillRect(0, 0, w, h);
+
+      var scale = Math.min(w / 96, h / 82);
+      var ox = w * 0.5 - 12 * scale;
+      var oy = h * 0.5 - 4 * scale;
+      function tx(wx) { return ox + wx * scale; }
+      function ty(wz) { return oy + wz * scale; }
+
+      // Water
+      ctx.fillStyle = night ? '#0d2b3b' : '#28566a';
+      ctx.fillRect(0, ty(32), w, h);
+      // Creek ripple line
+      ctx.strokeStyle = 'rgba(78,205,196,0.22)';
+      ctx.lineWidth = 1.5;
+      for (var ri = 0; ri < 3; ri++) {
+        var ry = ty(36 + ri * 4.5);
+        var shift = Math.sin(timeSec * 0.9 + ri) * 14;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.1 + shift, ry);
+        ctx.lineTo(w * 0.9 + shift, ry);
+        ctx.stroke();
+      }
+
+      // Roads
+      ctx.fillStyle = '#252c35';
+      ctx.fillRect(0, ty(7), w, 8 * scale);
+      ctx.fillRect(tx(8), 0, 7 * scale, ty(32));
+
+      // Promenade
+      ctx.fillStyle = '#404852';
+      ctx.fillRect(0, ty(25.5), w, 6.2 * scale);
+
+      // Park
+      ctx.fillStyle = '#20422e';
+      ctx.fillRect(tx(14), ty(15.5), 21 * scale, 10 * scale);
+
+      // Buildings helper
+      function rectB(x, z, bw, bd, fill, lbl) {
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(tx(x - bw / 2), ty(z - bd / 2), bw * scale, bd * scale);
+        ctx.strokeRect(tx(x - bw / 2), ty(z - bd / 2), bw * scale, bd * scale);
+        if (lbl) {
+          ctx.fillStyle = 'rgba(235,242,248,0.72)';
+          ctx.font = '600 9px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(lbl, tx(x), ty(z) + 3);
+        }
+      }
+
+      rectB(-19, -12, 10.5, 7.2, '#3d3a35', 'Block A');
+      rectB(-5, -13, 10.5, 7.2, '#393732', 'Block B');
+      rectB(-19, -1, 10, 6.6, '#3b3832', 'Block C');
+      rectB(-5, -1, 10, 6.6, '#3b3832', 'Block D');
+      rectB(20, -22, 10.5, 7.4, '#363b42', 'Om Soc');
+      rectB(34, -22, 10.5, 7.4, '#363b42', 'Vikas Soc');
+      rectB(19.5, 0.8, 4.4, 5.4, '#5a3a3d', 'M');
+      rectB(24.5, 0.8, 4.4, 5.4, '#4e483c', 'V');
+      rectB(29.5, 0.8, 4.4, 5.4, '#115e59', '24x7');
+      rectB(34.5, 0.8, 4.4, 5.4, '#38434f', 'A');
+      rectB(46, -8, 11.5, 10.5, '#1d3140', 'Ridge');
+      rectB(6, 19.5, 5.6, 3.6, '#1d4ed8', 'Tapri');
+
+      // Moving tiny traffic dots
+      for (var vi = 0; vi < 4; vi++) {
+        var dir = vi % 2 === 0 ? 1 : -1;
+        var vx = (((timeSec * 8 * dir + vi * 30) % 100) + 100) % 100 - 38;
+        ctx.fillStyle = vi === 2 ? '#ef4444' : '#facc15';
+        ctx.beginPath();
+        ctx.arc(tx(vx), ty(dir === 1 ? 12.8 : 9.4), 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Citizens
+      mapHitBoxes = [];
+      state.citizens.forEach(function (c) {
+        var px = tx(c.pos[0]);
+        var py = ty(c.pos[2]);
+        var col = c.state === 'sleep' ? '#64748b' : (c.state === 'work' ? '#f3b562' : (c.state === 'out' ? '#4ecdc4' : '#4ade80'));
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0b1118';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#eef3f8';
+        ctx.font = '600 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(c.name.split(' ')[0], px, py - 9);
+        mapHitBoxes.push({ id: c.id, x: px, y: py, r: 18 });
+      });
+    }
+
+    map2d.addEventListener('click', function (e) {
+      var rect = map2d.getBoundingClientRect();
+      var x = e.clientX - rect.left, y = e.clientY - rect.top;
+      for (var i = 0; i < mapHitBoxes.length; i++) {
+        var hb = mapHitBoxes[i];
+        if (Math.hypot(x - hb.x, y - hb.y) <= hb.r) {
+          openCitizen(hb.id);
+          return;
+        }
+      }
+    });
+
+    function switchGraphicsMode(mode) {
+      settings.gfx = mode;
+      saveSettings();
+      if (mode === '2d' || !hasThree) {
+        glCanvas.style.display = 'none';
+        map2d.style.display = 'block';
+        pinLayer.style.display = 'none';
+      } else {
+        glCanvas.style.display = 'block';
+        map2d.style.display = 'none';
+        if (!renderer) {
+          if (!initThree()) {
+            settings.gfx = '2d';
+            glCanvas.style.display = 'none';
+            map2d.style.display = 'block';
+            return;
+          }
+        }
+        renderer.setPixelRatio(mode === 'high' ? Math.min(window.devicePixelRatio || 1, 2) : 1);
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+        renderer.shadowMap.enabled = (mode === 'high');
+      }
+      refreshSettingsUI();
+    }
+
+    // -----------------------------
+    // UI Rendering
+    // -----------------------------
+    var activeTab = 'world';
+    var peopleFilter = 'all';
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('#bottomNav .nav-btn').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+      });
+      document.getElementById('panelPeople').classList.toggle('open', tab === 'people');
+      document.getElementById('panelLogs').classList.toggle('open', tab === 'logs');
+      document.getElementById('panelCity').classList.toggle('open', tab === 'city');
+      document.getElementById('panelMore').classList.toggle('open', tab === 'more');
+
+      document.getElementById('camBar').style.display = (tab === 'world') ? 'flex' : 'none';
+      document.getElementById('tickerBar').style.display = (tab === 'world') ? 'flex' : 'none';
+
+      if (tab === 'people') renderPeople();
+      if (tab === 'logs') renderLogs();
+      if (tab === 'city') renderCity();
+      if (tab === 'more') refreshSettingsUI();
+      updatePins();
+    }
+
+    function refreshHUD() {
+      var awakeCount = state.citizens.filter(function (c) { return c.state !== 'sleep'; }).length;
+      document.getElementById('hudClock').textContent = fmtClock(state.simMs);
+      document.getElementById('hudMeta').textContent = fmtDayShort(state.simMs) + ' · ' + state.city.tempC + '°C · ' + awakeCount + ' active';
+
+      var lt = document.getElementById('liveTag');
+      var hint = document.getElementById('clockModeHint');
+      if (state.speed === 0) {
+        lt.textContent = 'PAUSED'; lt.className = 'live-tag paused';
+        if (hint) { hint.textContent = 'Paused — tap Live Now ya Play dabao.'; hint.style.color = 'var(--muted)'; }
+      } else if (isLiveSynced()) {
+        lt.textContent = 'LIVE'; lt.className = 'live-tag';
+        if (hint) { hint.textContent = 'Synced to live phone clock (IST)'; hint.style.color = 'var(--accent)'; }
+      } else {
+        lt.textContent = state.speed > 1 ? state.speed + 'x' : 'SIM'; lt.className = 'live-tag sim';
+        if (hint) { hint.textContent = 'Manual / simulation clock — Live Now se real time pe wapas aao.'; hint.style.color = 'var(--amber)'; }
+      }
+
+      var playBtn = document.getElementById('playBtn');
+      playBtn.textContent = state.speed === 0 ? '▶' : '⏸';
+      playBtn.classList.toggle('playing', state.speed > 0);
+
+      var vb = document.getElementById('vaultBtn');
+      vb.textContent = settings.vaultOpen ? '🔓' : '🔒';
+      vb.classList.toggle('active', settings.vaultOpen);
+
+      document.getElementById('pinToggleBtn').style.opacity = settings.showPins ? '1' : '0.45';
+      document.getElementById('jumpToggleBtn').textContent = 'Vault: ' + (settings.vaultOpen ? 'ON' : 'OFF');
+
+      // Ticker shows latest allowed log
+      var latest = null;
+      for (var i = 0; i < state.logs.length; i++) {
+        if (!state.logs[i].priv || settings.vaultOpen) { latest = state.logs[i]; break; }
+      }
+      document.getElementById('tickerChip').textContent = latest ? latest.text : 'Observer mode active';
+    }
+
+    function renderPeople() {
+      var list = document.getElementById('peopleList');
+      var items = state.citizens.filter(function (c) {
+        return peopleFilter === 'all' ? true : c.state !== 'sleep';
+      });
+      var html = '';
+      items.forEach(function (c) {
+        var dotCol = c.state === 'sleep' ? '#64748b' : (c.state === 'work' ? '#f3b562' : (c.state === 'out' ? '#4ecdc4' : '#4ade80'));
+        var badgeCls = c.state === 'sleep' ? '' : (c.state === 'work' ? 'amber' : (c.state === 'out' ? 'accent' : 'green'));
+        html += '<div class="card citizen-card" data-cid="' + esc(c.id) + '">' +
+          '<div class="card-row">' +
+            '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+              '<div class="avatar" style="background:' + esc(c.color) + ';">' + esc(c.name[0]) +
+                '<span class="av-dot" style="background:' + dotCol + ';"></span>' +
+              '</div>' +
+              '<div style="min-width:0;">' +
+                '<div style="font-weight:700;font-size:13.5px;">' + esc(c.name) + ' <span style="color:var(--muted);font-weight:500;font-size:11.5px;">· ' + c.age + '</span></div>' +
+                '<div style="font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(c.activity) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<span class="badge ' + badgeCls + '">' + esc(c.state.toUpperCase()) + '</span>' +
+          '</div>' +
+          '<div style="display:flex;gap:10px;margin-top:8px;font-size:11px;color:var(--faint);">' +
+            '<span>' + esc(c.soc) + '</span>' +
+            '<span>₹' + c.cash.toLocaleString('en-IN') + '</span>' +
+            '<span>Mood ' + c.mood + '</span>' +
+          '</div>' +
+        '</div>';
+      });
+      list.innerHTML = html || '<div style="text-align:center;color:var(--muted);padding:24px;">Abhi sab so rahe hain.</div>';
+      list.querySelectorAll('.citizen-card').forEach(function (el) {
+        el.addEventListener('click', function () { openCitizen(el.getAttribute('data-cid')); });
+      });
+    }
+
+    function renderLogs() {
+      document.querySelectorAll('#speedSeg button').forEach(function (b) {
+        b.classList.toggle('active', Number(b.getAttribute('data-spd')) === state.speed);
+      });
+      var box = document.getElementById('logsList');
+      var visible = state.logs.filter(function (l) { return !l.priv || settings.vaultOpen; });
+      if (visible.length === 0) {
+        box.innerHTML = '<div style="padding:14px;color:var(--muted);font-size:12px;">No logs yet.</div>';
+        return;
+      }
+      var html = '';
+      visible.forEach(function (l) {
+        var bCls = l.priv ? 'rose' : (l.tag === 'money' ? 'amber' : (l.tag === 'city' ? 'accent' : ''));
+        html += '<div class="log-item">' +
+          '<div class="log-time"><span>' + fmtDayShort(l.ms) + ' · ' + fmtClock(l.ms) + '</span>' +
+            '<span class="badge ' + bCls + '" style="font-size:9px;padding:1px 6px;">' + esc(l.priv ? 'vault' : l.tag) + '</span>' +
+          '</div>' +
+          '<div>' + esc(l.text) + '</div>' +
+        '</div>';
+      });
+      box.innerHTML = html;
+    }
+
+    function renderCity() {
+      var p = getISTParts(state.simMs);
+      var awake = state.citizens.filter(function (c) { return c.state !== 'sleep'; }).length;
+      var tapriOpen = (p.frac >= 6 && p.frac < 23.6);
+      var marketOpen = (p.frac >= 10 && p.frac < 21);
+
+      document.getElementById('cityBody').innerHTML =
+        '<div class="city-grid">' +
+          '<div class="kpi"><div class="k-lbl">Population</div><div class="k-val">~' + state.city.population.toLocaleString('en-IN') + '</div><div class="k-sub">12 core · ' + awake + ' active now</div></div>' +
+          '<div class="kpi"><div class="k-lbl">Mumbai Weather</div><div class="k-val">' + state.city.tempC + '°C</div><div class="k-sub">Humidity ' + state.city.humidity + '% · coastal haze</div></div>' +
+          '<div class="kpi"><div class="k-lbl">Power Grid</div><div class="k-val">' + state.city.gridPct + '%</div><div class="k-sub">' + (state.city.gridPct < 96 ? 'Minor voltage dip' : 'Steady supply') + '</div></div>' +
+          '<div class="kpi"><div class="k-lbl">Network Traffic</div><div class="k-val">' + state.city.netLoad + '%</div><div class="k-sub">Ridge Tower active</div></div>' +
+          '<div class="kpi"><div class="k-lbl">Maternity Wing</div><div class="k-val">' + state.city.birthsToday + '</div><div class="k-sub">Births today (~1–2/day avg)</div></div>' +
+          '<div class="kpi"><div class="k-lbl">24x7 Medicals</div><div class="k-val">' + state.city.pharmacyNightSales + '</div><div class="k-sub">Quiet late pickups</div></div>' +
+        '</div>' +
+        '<div class="sec-title">Neighborhood Pulse</div>' +
+        '<div class="card">' +
+          '<div class="switch-row"><span>Chai Tapri</span><span class="badge ' + (tapriOpen ? 'green' : '') + '">' + (tapriOpen ? 'Open' : 'Closed (embers out)') + '</span></div>' +
+          '<div class="switch-row"><span>Market Lane (Meera / Arjun)</span><span class="badge ' + (marketOpen ? 'green' : '') + '">' + (marketOpen ? 'Open' : 'Shutters down') + '</span></div>' +
+          '<div class="switch-row"><span>Vikram General Store</span><span class="badge ' + ((p.frac >= 7.5 && p.frac < 22.5) ? 'green' : '') + '">' + ((p.frac >= 7.5 && p.frac < 22.5) ? 'Open' : 'Closed') + '</span></div>' +
+          '<div class="switch-row"><span>Street Dogs</span><span class="badge">' + esc(state.city.strayBark) + '</span></div>' +
+          '<div class="switch-row"><span>Adult Background</span><span class="badge">Unfiltered (normal cycle)</span></div>' +
+        '</div>' +
+        '<div style="font-size:11.5px;color:var(--faint);padding:2px 4px;">' +
+          'Sab rule-based background cycles (married households, dating pairs, pharmacy contraception/emergency runs, office commutes, creek wind) real time ke saath chalte hain.' +
+        '</div>';
+    }
+
+    function openCitizen(id) {
+      selectedCitizenId = id;
+      var c = byId(id);
+      if (hasThree && settings.gfx !== '2d' && activeTab === 'world') {
+        camState.toTarget = [c.pos[0], Math.max(2, c.pos[1] * 0.6), c.pos[2]];
+        camState.toRadius = Math.min(camState.toRadius, 32);
+      }
+      renderCitizenSheet(id);
+      document.getElementById('sheetBackdrop').classList.add('open');
+      document.getElementById('citizenSheet').classList.add('open');
+      updateWorldStateVisuals();
+    }
+
+    function closeCitizen() {
+      selectedCitizenId = null;
+      document.getElementById('sheetBackdrop').classList.remove('open');
+      document.getElementById('citizenSheet').classList.remove('open');
+      updateWorldStateVisuals();
+    }
+
+    function renderCitizenSheet(id) {
+      var c = byId(id);
+      var av = document.getElementById('shAvatar');
+      av.textContent = c.name[0];
+      av.style.background = c.color;
+      document.getElementById('shName').textContent = c.name + ' (' + c.age + ')';
+      document.getElementById('shLoc').textContent = c.home + ' · ' + c.soc + ' · ' + c.role;
+
+      var vaultHtml = '';
+      if (settings.vaultOpen) {
+        vaultHtml = '<div class="vault-box">' +
+          '<div style="font-size:10.5px;font-weight:700;color:var(--rose);margin-bottom:4px;letter-spacing:0.06em;">UNLOCKED · PRIVATE VAULT</div>' +
+          '<div style="font-size:12.5px;margin-bottom:6px;">' + esc(c.privateVault) + '</div>' +
+          '<div style="font-size:11px;color:#e7b5ba;"><strong>Relationship:</strong> ' + esc(c.relationship) + ' · <strong>Intimacy:</strong> ' + esc(c.intimacy) + '</div>' +
+        '</div>';
+      } else {
+        vaultHtml = '<div class="vault-box locked">' +
+          '<div style="font-size:12px;margin-bottom:7px;">Private thoughts, intimacy state &amp; deleted drafts locked.</div>' +
+          '<button class="btn sm danger" id="unlockFromSheet">Unlock Private Vault</button>' +
+        '</div>';
+      }
+
+      var chatHtml = '';
+      if (c.chats.length === 0 && (!settings.vaultOpen || c.drafts.length === 0)) {
+        chatHtml = '<div style="font-size:12px;color:var(--faint);padding:8px 0;">Abhi koi recent chat thread open nahi hai.</div>';
+      } else {
+        chatHtml = '<div class="chat-list">';
+        c.chats.forEach(function (m) {
+          chatHtml += '<div class="msg ' + (m.from === 'me' ? 'me' : '') + '">' +
+            (m.from !== 'me' ? '<div style="font-size:10px;color:var(--accent);font-weight:600;margin-bottom:2px;">' + esc(m.name || c.partner) + '</div>' : '') +
+            '<div>' + esc(m.text) + '</div>' +
+            '<div class="m-meta"><span>' + esc(m.time) + '</span></div>' +
+          '</div>';
+        });
+        if (settings.vaultOpen) {
+          c.drafts.forEach(function (dr) {
+            chatHtml += '<div class="msg draft">' +
+              '<div style="font-size:9.5px;color:var(--rose);font-weight:700;margin-bottom:2px;">DRAFT / BACKSPACED (NOT SENT)</div>' +
+              '<div>' + esc(dr.text) + '</div>' +
+              '<div class="m-meta"><span>' + esc(dr.time) + '</span></div>' +
+            '</div>';
+          });
+        }
+        chatHtml += '</div>';
+      }
+
+      var body = document.getElementById('shBody');
+      body.innerHTML =
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
+          '<span class="badge ' + (c.state === 'sleep' ? '' : (c.state === 'work' ? 'amber' : (c.state === 'out' ? 'accent' : 'green'))) + '">' + esc(c.state.toUpperCase()) + '</span>' +
+          '<span class="badge">₹' + c.cash.toLocaleString('en-IN') + '</span>' +
+          '<span class="badge">' + esc(c.wardrobe) + '</span>' +
+        '</div>' +
+        '<div style="font-size:12.5px;margin-bottom:4px;"><strong>Right now:</strong> ' + esc(c.activity) + '</div>' +
+        '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">' + esc(c.pending) + '</div>' +
+        '<div class="stat-grid">' +
+          '<div class="stat-box"><div class="stat-label"><span>Energy</span><span>' + c.energy + '</span></div><div class="bar"><i style="width:' + c.energy + '%;background:var(--accent);"></i></div></div>' +
+          '<div class="stat-box"><div class="stat-label"><span>Mood</span><span>' + c.mood + '</span></div><div class="bar"><i style="width:' + c.mood + '%;background:var(--green);"></i></div></div>' +
+          '<div class="stat-box"><div class="stat-label"><span>Stress</span><span>' + c.stress + '</span></div><div class="bar"><i style="width:' + c.stress + '%;background:var(--rose);"></i></div></div>' +
+          '<div class="stat-box"><div class="stat-label"><span>Public note</span><span>LIVE</span></div><div style="font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(c.workPlace) + '</div></div>' +
+        '</div>' +
+        '<div class="card" style="font-size:12.5px;">' + esc(c.publicNote) + '</div>' +
+        vaultHtml +
+        '<div class="card-row" style="margin-top:12px;">' +
+          '<div class="sec-title" style="margin:0;">Recent Chats' + (settings.vaultOpen ? ' &amp; Drafts' : '') + '</div>' +
+          '<button class="btn sm" id="freshLineBtn">Fresh Moment</button>' +
+        '</div>' +
+        chatHtml;
+
+      var unlockBtn = document.getElementById('unlockFromSheet');
+      if (unlockBtn) {
+        unlockBtn.addEventListener('click', function () {
+          settings.vaultOpen = true;
+          saveSettings();
+          refreshHUD();
+          renderCitizenSheet(id);
+          showToast('Private Vault unlocked');
+        });
+      }
+      var freshBtn = document.getElementById('freshLineBtn');
+      if (freshBtn) {
+        freshBtn.addEventListener('click', function () {
+          generateFreshAIChat(c, freshBtn);
+        });
+      }
+    }
+
+    function refreshSettingsUI() {
+      document.querySelectorAll('#gfxSeg button').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-gfx') === settings.gfx);
+      });
+      document.getElementById('togLiveClock').classList.toggle('on', !!settings.liveClockSync);
+      document.getElementById('togCatchup').classList.toggle('on', !!settings.catchUp);
+      document.getElementById('togVault').classList.toggle('on', !!settings.vaultOpen);
+      document.getElementById('togPins').classList.toggle('on', !!settings.showPins);
+      document.getElementById('apiKeyInput').value = settings.geminiKey || '';
+      document.getElementById('engineInfo').textContent = 'Build: v2 Live Clock · Renderer: ' + (settings.gfx === '2d' || !hasThree ? '2D Canvas Fallback' : 'Three.js WebGL (' + settings.gfx.toUpperCase() + ')') + ' · Storage OK';
+      var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      document.getElementById('pwaStatus').textContent = isStandalone ? 'Running as installed App' : 'Browser mode · Ready to install';
+    }
+
+    function refreshAllUI() {
+      refreshHUD();
+      if (activeTab === 'people') renderPeople();
+      if (activeTab === 'logs') renderLogs();
+      if (activeTab === 'city') renderCity();
+      if (selectedCitizenId) renderCitizenSheet(selectedCitizenId);
+    }
+
+    // -----------------------------
+    // Event Wiring
+    // -----------------------------
+    document.querySelectorAll('#bottomNav .nav-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        closeCitizen();
+        switchTab(b.getAttribute('data-tab'));
+      });
+    });
+
+    document.querySelectorAll('#camBar .chip').forEach(function (b) {
+      b.addEventListener('click', function () { setCameraPreset(b.getAttribute('data-cam')); });
+    });
+
+    document.getElementById('clockPill').addEventListener('click', function () { switchTab('logs'); });
+    document.getElementById('tickerChip').addEventListener('click', function () { switchTab('logs'); });
+
+    document.getElementById('playBtn').addEventListener('click', function () {
+      if (state.speed === 0) {
+        state.speed = 1;
+        if (settings.liveClockSync && !state.manualTime) {
+          syncToLiveNow(true, 'resumed live');
+          return;
+        }
+      } else {
+        state.speed = 0;
+      }
+      saveState();
+      refreshHUD();
+      if (activeTab === 'logs') renderLogs();
+      showToast(state.speed === 0 ? 'Paused' : 'Clock resumed (1x)');
+    });
+
+    document.getElementById('vaultBtn').addEventListener('click', function () {
+      settings.vaultOpen = !settings.vaultOpen;
+      saveSettings();
+      refreshAllUI();
+      showToast(settings.vaultOpen ? 'Private Vault unlocked' : 'Private Vault locked');
+    });
+
+    document.getElementById('jumpToggleBtn').addEventListener('click', function () {
+      settings.vaultOpen = !settings.vaultOpen;
+      saveSettings();
+      refreshAllUI();
+    });
+
+    document.getElementById('pinToggleBtn').addEventListener('click', function () {
+      settings.showPins = !settings.showPins;
+      saveSettings();
+      refreshHUD();
+      updatePins();
+    });
+
+    document.querySelectorAll('#peopleFilters .chip').forEach(function (b) {
+      b.addEventListener('click', function () {
+        peopleFilter = b.getAttribute('data-filter');
+        document.querySelectorAll('#peopleFilters .chip').forEach(function (x) { x.classList.toggle('active', x === b); });
+        renderPeople();
+      });
+    });
+
+    document.getElementById('liveNowBtn').addEventListener('click', function () {
+      syncToLiveNow(true, 'manual snap to live time');
+    });
+
+    document.querySelectorAll('#speedSeg button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var spd = Number(b.getAttribute('data-spd'));
+        state.speed = spd;
+        if (spd > 1) state.manualTime = true;
+        else if (spd === 1 && settings.liveClockSync && !state.manualTime) {
+          syncToLiveNow(true, 'live speed restored');
+          return;
+        }
+        saveState();
+        refreshHUD();
+        renderLogs();
+        showToast(spd === 0 ? 'Clock paused' : 'Speed set to ' + spd + 'x');
+      });
+    });
+
+    document.querySelectorAll('[data-jump]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.manualTime = true;
+        var val = b.getAttribute('data-jump');
+        if (val.indexOf('to:') === 0) {
+          var parts = val.slice(3).split(':');
+          var targetH = Number(parts[0]), targetM = Number(parts[1]);
+          var cur = getISTParts(state.simMs);
+          var diffMin = (targetH * 60 + targetM) - (cur.hour * 60 + cur.min);
+          if (diffMin <= 5) diffMin += 1440;
+          advanceSimMinutes(diffMin, false);
+          showToast('Jumped to ' + fmtClock(state.simMs) + ' (SIM)');
+        } else {
+          advanceSimMinutes(Number(val), false);
+          showToast('+' + val + ' min (SIM)');
+        }
+      });
+    });
+
+    document.getElementById('sheetBackdrop').addEventListener('click', closeCitizen);
+    document.getElementById('shCloseBtn').addEventListener('click', closeCitizen);
+
+    document.querySelectorAll('#gfxSeg button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var m = b.getAttribute('data-gfx');
+        switchGraphicsMode(m);
+        showToast('Graphics: ' + m.toUpperCase());
+      });
+    });
+
+    document.getElementById('togLiveClock').addEventListener('click', function () {
+      settings.liveClockSync = !settings.liveClockSync;
+      saveSettings();
+      if (settings.liveClockSync) {
+        syncToLiveNow(true, 'live clock enabled');
+      } else {
+        state.manualTime = true;
+        saveState();
+        refreshHUD();
+        refreshSettingsUI();
+        showToast('Manual clock mode');
+      }
+    });
+    document.getElementById('togCatchup').addEventListener('click', function () {
+      settings.catchUp = !settings.catchUp; saveSettings(); refreshSettingsUI();
+    });
+    document.getElementById('togVault').addEventListener('click', function () {
+      settings.vaultOpen = !settings.vaultOpen; saveSettings(); refreshAllUI(); refreshSettingsUI();
+    });
+    document.getElementById('togPins').addEventListener('click', function () {
+      settings.showPins = !settings.showPins; saveSettings(); refreshHUD(); refreshSettingsUI(); updatePins();
+    });
+
+    document.getElementById('saveKeyBtn').addEventListener('click', function () {
+      settings.geminiKey = document.getElementById('apiKeyInput').value.trim();
+      saveSettings();
+      showToast(settings.geminiKey ? 'API key saved locally' : 'Offline mode active');
+    });
+    document.getElementById('clearKeyBtn').addEventListener('click', function () {
+      settings.geminiKey = '';
+      document.getElementById('apiKeyInput').value = '';
+      saveSettings();
+      showToast('Key cleared — offline mode');
+    });
+
+    // Backup Export / Import / Reset
+    document.getElementById('exportBtn').addEventListener('click', function () {
+      var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      var d = istDate(state.simMs);
+      a.href = url;
+      a.download = 'terraverse-backup-' + d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      showToast('Backup JSON downloaded');
+    });
+
+    document.getElementById('importBtn').addEventListener('click', function () {
+      document.getElementById('importFile').click();
+    });
+    document.getElementById('importFile').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var parsed = JSON.parse(String(reader.result));
+          if (parsed && parsed.citizens && parsed.citizens.length === 12 && typeof parsed.simMs === 'number') {
+            state = parsed;
+            saveState();
+            refreshAllUI();
+            updateWorldStateVisuals();
+            showToast('Backup restored!');
+          } else {
+            showToast('Invalid backup file');
+          }
+        } catch (err) {
+          showToast('Could not read JSON');
+        }
+      };
+      reader.readAsText(f);
+      e.target.value = '';
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', function () {
+      var msg = settings.liveClockSync
+        ? 'Reset TerraVerse to current live IST time? Unbacked progress will clear.'
+        : 'Reset TerraVerse back to Mon 28 Dec 2026, 01:45 AM IST? Unbacked progress will clear.';
+      if (confirm(msg)) {
+        state = createFreshState();
+        if (settings.liveClockSync) applyInstantTimeState(state.simMs);
+        saveState();
+        refreshAllUI();
+        updateWorldStateVisuals();
+        showToast('World reset (' + fmtClock(state.simMs) + ' IST)');
+      }
+    });
+
+    // Resize handling
+    window.addEventListener('resize', function () {
+      if (renderer && camera) {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+      }
+    });
+
+    // PWA Install Prompt
+    var deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installCard').style.display = 'block';
+    });
+    document.getElementById('installBtn').addEventListener('click', function () {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function () {
+        deferredPrompt = null;
+        document.getElementById('installCard').style.display = 'none';
+      });
+    });
+
+    // Service Worker Registration (relative path for GitHub Pages subpath!)
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (reg) {
+          if (reg && reg.update) reg.update().catch(function () {});
+        }).catch(function () {});
+      });
+    }
+
+    // Lifecycle saving (battery friendly!)
+    var isHidden = false;
+    document.addEventListener('visibilitychange', function () {
+      isHidden = document.hidden;
+      if (isHidden) saveState();
+      else maybeCatchUp();
+    });
+    window.addEventListener('focus', function () {
+      if (!isHidden) maybeCatchUp();
+    });
+    window.addEventListener('pagehide', saveState);
+
+    // -----------------------------
+    // Boot & Main Loop
+    // -----------------------------
+    maybeCatchUp();
+    buildPins();
+    if (!initThree() || settings.gfx === '2d') {
+      glCanvas.style.display = 'none';
+      map2d.style.display = 'block';
+      pinLayer.style.display = 'none';
+    }
+    refreshHUD();
+    refreshSettingsUI();
+    updateWorldStateVisuals();
+
+    var lastFrame = performance.now();
+    var lastSave = Date.now();
+    var lastHudTick = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (isHidden) { lastFrame = now; return; }
+
+      var dtMs = Math.min(now - lastFrame, 100);
+      // Cap Low 3D FPS around ~30fps to save Android battery
+      if (settings.gfx === 'low' && dtMs < 31) return;
+      lastFrame = now;
+      var dt = dtMs / 1000;
+      var timeSec = now * 0.001;
+
+      // Advance simulation clock smoothly (or stay locked to real phone clock!)
+      if (state.speed > 0) {
+        if (settings.liveClockSync && !state.manualTime && state.speed === 1) {
+          var liveNow = Date.now();
+          var liveBucket = Math.floor(liveNow / 1800000);
+          if (liveBucket > state.lastHourBucket) {
+            var guard = 0;
+            while (state.lastHourBucket < liveBucket && guard < 48) {
+              state.lastHourBucket += 1;
+              state.simMs = Math.min(liveNow, state.lastHourBucket * 1800000);
+              runHalfHourTick();
+              guard++;
+            }
+            state.lastHourBucket = liveBucket;
+            updateWorldStateVisuals();
+          } else if (liveBucket < state.lastHourBucket) {
+            state.lastHourBucket = liveBucket;
+            applyInstantTimeState(liveNow);
+          }
+          state.simMs = liveNow;
+        } else {
+          state.simMs += dtMs * state.speed;
+          var bucket = Math.floor(state.simMs / 1800000);
+          if (bucket !== state.lastHourBucket) {
+            state.lastHourBucket = bucket;
+            runHalfHourTick();
+            updateWorldStateVisuals();
+          }
+        }
+      }
+
+      // Render 3D or 2D
+      if (settings.gfx === '2d' || !hasThree || !renderer) {
+        render2D(timeSec);
+      } else {
+        applyCamera(false);
+        // Traffic left-hand lane animation
+        vehicles.forEach(function (v) {
+          v.x += v.dir * v.speed * dt;
+          if (v.x > 68) v.x = -44;
+          if (v.x < -44) v.x = 68;
+          v.mesh.position.x = v.x;
+        });
+        // Blink Ridge Tower aviation beacon
+        if (ridgeBeacon) {
+          var blink = (Math.sin(timeSec * 3.1) > 0.35);
+          ridgeBeacon.material.emissiveIntensity = blink ? 2.4 : 0.15;
+        }
+        // Gentle coastal creek shimmer
+        if (waterMesh) {
+          waterMesh.position.y = -0.35 + Math.sin(timeSec * 0.9) * 0.06;
+        }
+        renderer.render(scene, camera);
+        updatePins();
+      }
+
+      // Throttle HUD updates & auto-save
+      if (now - lastHudTick > 900) {
+        lastHudTick = now;
+        refreshHUD();
+        updateWorldStateVisuals();
+        if (activeTab === 'city') renderCity();
+      }
+      if (Date.now() - lastSave > 10000) {
+        lastSave = Date.now();
+        saveState();
+      }
+    }
+    requestAnimationFrame(animate);
+  })();
+  </script>
+</body>
+</html>
