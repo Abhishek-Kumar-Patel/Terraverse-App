@@ -681,6 +681,39 @@
       color: #081217 !important;
     }
 
+
+    .trig-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+    .trig-btn {
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(78, 205, 196, 0.36);
+      background: rgba(78, 205, 196, 0.08);
+      color: #d9f8f5;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .trig-btn:active { transform: scale(0.96); }
+    .trig-btn.warm {
+      border-color: rgba(243, 181, 98, 0.42);
+      background: rgba(243, 181, 98, 0.10);
+      color: #fae0b4;
+    }
+    .trig-btn.priv {
+      border-color: rgba(235, 111, 122, 0.42);
+      background: rgba(235, 111, 122, 0.10);
+      color: #f8c6cc;
+    }
+
     .live-act-box {
       display: flex;
       align-items: center;
@@ -7772,6 +7805,98 @@
       updateWorldStateVisuals();
     }
 
+    function triggerLifeScene(id, kind) {
+      var c = byId(id);
+      if (!c) return;
+      var a = actorData[id];
+      var p = getISTParts(state.simMs);
+      var first = c.name.split(' ')[0];
+
+      if (kind === 'outfit') {
+        var pool = (id === 'vanya')
+          ? [
+              'Evening · Maroon satin slip, kajal',
+              'Weekend · Black square-neck midi dress',
+              'Classic · Dusty rose cotton saree',
+              'Normal · Fitted ivory tee, straight jeans, tote',
+              'Chill · Oversized grey tee, messy claw-clip'
+            ]
+          : (isFemaleId(id)
+            ? ['Classic · Everyday cotton kurti', 'Evening · Smart casual top & trousers', 'Chill · Home lounge clothes']
+            : ['Normal · Crisp shirt & trousers', 'Weekend · Hoodie, jeans, sneakers', 'Chill · Home lounge clothes']);
+        // Pick a different wardrobe than current
+        var nextW = pool[0];
+        for (var i = 0; i < pool.length; i++) {
+          if (pool[i] !== c.wardrobe) { nextW = pool[i]; break; }
+        }
+        c.wardrobe = nextW;
+        c.activity = 'दरवाज़ा बंद करके कपड़े बदले (' + nextW.split('·')[0].trim() + ')';
+        if (a) {
+          syncActorOutfit(a, c);
+          a.cue = 'कपड़े बदले';
+          a.waitTimer = 18;
+          if (a.puppet && a.puppet.group) {
+            a.puppet.group.visible = false;
+            setTimeout(function () {
+              if (actorData[id] && actorData[id].puppet && actorData[id].puppet.group) {
+                actorData[id].puppet.group.visible = !(camMode === 'fpp' && followCitizenId === id && activeTab === 'world');
+              }
+            }, 650);
+          }
+        }
+        pushLog(first.toLowerCase() + ' ने कमरे/पर्दे के पीछे आउटफिट बदला: ' + nextW + '.', 'life', false);
+        showToast(first + ' · Outfit updated');
+      } else if (kind === 'shower') {
+        c.energy = clamp(c.energy + 8, 0, 100);
+        c.stress = clamp(c.stress - 6, 10, 100);
+        c.activity = 'बाथरूम में नहाने / फ्रेश होने के बाद तैयार हो रहा/रही है';
+        if (a) {
+          a.act = 'phone';
+          a.cue = 'फ्रेश हुआ';
+          a.waitTimer = 16;
+        }
+        pushLog(first.toLowerCase() + ' बाथरूम से नहाकर/फ्रेश होकर बाहर आया (पर्दे के पीछे रूटीन).', 'life', false);
+        showToast(first + ' · Fresh / shower routine logged');
+      } else if (kind === 'chai') {
+        if (a) {
+          sendActorTo(a, c, {
+            mode: 'hub', hub: 'tapriFront', act: 'chai', cue: 'चाय टपरी',
+            text: 'चाय टपरी की तरफ चल दिया/दिया', wait: 22
+          }, false);
+        }
+        pushLog(first.toLowerCase() + ' चाय टपरी की तरफ निकल पड़ा.', 'life', false);
+        showToast(first + ' · Heading to Chai Tapri');
+      } else if (kind === 'walk') {
+        if (a) {
+          sendActorTo(a, c, {
+            mode: 'hub', hub: 'promMid', act: 'breeze', cue: 'क्रीक वॉक',
+            text: 'क्रीक प्रोमेनेड पर वॉक के लिए जा रहा/rahi है', wait: 24
+          }, false);
+        }
+        pushLog(first.toLowerCase() + ' क्रीक प्रोमेनेड पर वॉक के लिए निकला.', 'life', false);
+        showToast(first + ' · Promenade walk');
+      } else if (kind === 'intimacy') {
+        var partnerId = (id === 'vanya') ? 'kabir' : (id === 'kabir' ? 'vanya' : (id === 'rohan' ? 'vanya' : 'meera'));
+        var mate = byId(partnerId);
+        var mFirst = mate ? mate.name.split(' ')[0] : 'Partner';
+        c.mood = clamp(c.mood + 8, 10, 100);
+        c.stress = clamp(c.stress - 10, 10, 100);
+        c.activity = mFirst + ' के साथ बंद दरवाज़े के पीछे नज़दीकी / बातचीत (निजी)';
+        pushChat(c, 'me', mFirst, 'आज थोड़ी शांति और साथ चाहिए था, अच्छा लगा।', false);
+        pushLog('🔒 ' + first.toLowerCase() + ' और ' + mFirst.toLowerCase() + ' के बीच निजी पल / पैच-अप दर्ज हुआ (बंद दरवाज़ा).', 'vault', true);
+        if (!settings.vaultOpen) {
+          settings.vaultOpen = true;
+          saveSettings();
+        }
+        showToast('Private beat logged (Vault ON)');
+      }
+
+      saveState();
+      refreshHUD();
+      updateWorldStateVisuals();
+      renderCitizenSheet(id);
+    }
+
     function renderCitizenSheet(id) {
       var c = byId(id);
       var av = document.getElementById('shAvatar');
@@ -7822,6 +7947,13 @@
       var liveAm = actionMeta(c.state === 'sleep' ? 'sleep' : (aObj && aObj.path.length > 0 ? 'walk' : (aObj ? aObj.act : 'phone')));
       var body = document.getElementById('shBody');
       body.innerHTML =
+        '<div class="trig-bar">' +
+          '<button class="trig-btn warm" data-trig="outfit">👗 Outfit Change</button>' +
+          '<button class="trig-btn" data-trig="shower">🚿 Shower / Fresh</button>' +
+          '<button class="trig-btn" data-trig="chai">☕ Chai Trip</button>' +
+          '<button class="trig-btn" data-trig="walk">🌊 Walk</button>' +
+          '<button class="trig-btn priv" data-trig="intimacy">🔒 Private Moment</button>' +
+        '</div>' +
         '<div class="live-act-box">' +
           '<div style="min-width:0;">' +
             '<div class="la-label">' + liveAm.icon + ' Live Action</div>' +
@@ -7878,6 +8010,11 @@
           document.getElementById('imgLightbox').classList.add('open');
         });
       });
+      body.querySelectorAll('.trig-btn[data-trig]').forEach(function (tb) {
+        tb.addEventListener('click', function () {
+          triggerLifeScene(id, tb.getAttribute('data-trig'));
+        });
+      });
       var pfs = document.getElementById('phoneFromSheet');
       if (pfs) pfs.addEventListener('click', function () { openPhoneViewer(id); });
       var pcs = document.getElementById('phoneChipSheet');
@@ -7930,7 +8067,7 @@
         b.classList.toggle('active', b.getAttribute('data-vlang') === (settings.voiceLang || 'hi-IN'));
       });
       document.getElementById('apiKeyInput').value = settings.geminiKey || '';
-      document.getElementById('engineInfo').textContent = 'Build: v9 Natural Hindi + Indian Accent · Renderer: ' + (settings.gfx === '2d' || !hasThree ? '2D Canvas Fallback' : 'Three.js WebGL (' + settings.gfx.toUpperCase() + ')') + ' · Storage OK';
+      document.getElementById('engineInfo').textContent = 'Build: v9.1 Hindi + Scene Triggers · Renderer: ' + (settings.gfx === '2d' || !hasThree ? '2D Canvas Fallback' : 'Three.js WebGL (' + settings.gfx.toUpperCase() + ')') + ' · Storage OK';
       var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
       document.getElementById('pwaStatus').textContent = isStandalone ? 'Running as installed App' : 'Browser mode · Ready to install';
     }
